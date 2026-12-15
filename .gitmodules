@@ -1,0 +1,4 @@
+[submodule "engine/vendor/vcpkg"]
+	path = engine/vendor/vcpkg
+	url = https://github.com/microsoft/vcpkg.git
+	shallow = true
