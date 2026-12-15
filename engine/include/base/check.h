@@ -1,49 +1,119 @@
 #pragma once
 
+#include <string.h>
+#include <unistd.h>
+
 #include <cerrno>
 #include <cstdarg>
+#include <cstddef>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 
 namespace strix::base::detail {
 
+// Half of Linux `PIPE_BUF` so a single `write()` stays atomic on pipes.
+inline constexpr std::size_t kCheckBufSize = 2048;
+
+inline const char* FormatErrno(int err) noexcept {
+    const char* desc = ::strerrordesc_np(err);
+    return desc != nullptr ? desc : "unknown error";
+}
+
+struct CheckBuf {
+    char        data[kCheckBufSize];
+    std::size_t len       = 0;
+    bool        truncated = false;
+
+    [[gnu::format(printf, 2, 0)]] void AppendV(const char* fmt, std::va_list args) noexcept {
+        if (truncated || len >= kCheckBufSize - 1) {
+            truncated = true;
+            return;
+        }
+        const std::size_t rem = kCheckBufSize - len;
+        const int         n   = std::vsnprintf(data + len, rem, fmt, args);
+        if (n < 0) {
+            return;
+        }
+        if (static_cast<std::size_t>(n) >= rem) {
+            len       = kCheckBufSize - 1;
+            truncated = true;
+        } else {
+            len += static_cast<std::size_t>(n);
+        }
+    }
+
+    [[gnu::format(printf, 2, 3)]] void Append(const char* fmt, ...) noexcept {
+        std::va_list args;
+        va_start(args, fmt);
+        AppendV(fmt, args);
+        va_end(args);
+    }
+
+    void FinishAndWriteStderr() noexcept {
+        if (truncated) {
+            static constexpr char        kTruncSuffix[]  = "... [truncated]\n";
+            static constexpr std::size_t kTruncSuffixLen = sizeof(kTruncSuffix) - 1;
+            std::memcpy(data + kCheckBufSize - kTruncSuffixLen, kTruncSuffix, kTruncSuffixLen);
+            len = kCheckBufSize;
+        } else {
+            data[len++] = '\n';
+        }
+
+        std::size_t written = 0;
+        while (written < len) {
+            const ssize_t n = ::write(STDERR_FILENO, data + written, len - written);
+            if (n > 0) {
+                written += static_cast<std::size_t>(n);
+            } else if (n < 0 && errno == EINTR) {
+                continue;
+            } else {
+                break;
+            }
+        }
+    }
+};
+
 [[noreturn, gnu::cold, gnu::noinline]] inline void CheckFail(const char* file, int line,
                                                              const char* expr) noexcept {
-    std::fprintf(stderr, "FATAL [%s:%d] Check failed: %s\n", file, line, expr);
-    std::fflush(stderr);
+    CheckBuf buf;
+    buf.Append("FATAL [%s:%d] Check failed: %s", file, line, expr);
+    buf.FinishAndWriteStderr();
     std::abort();
 }
 
 [[noreturn, gnu::cold, gnu::noinline, gnu::format(printf, 4, 5)]] inline void CheckFail(
     const char* file, int line, const char* expr, const char* fmt, ...) noexcept {
-    std::fprintf(stderr, "FATAL [%s:%d] Check failed: %s: ", file, line, expr);
+    CheckBuf buf;
+    buf.Append("FATAL [%s:%d] Check failed: %s: ", file, line, expr);
     std::va_list args;
     va_start(args, fmt);
-    std::vfprintf(stderr, fmt, args);
+    buf.AppendV(fmt, args);
     va_end(args);
-    std::fputc('\n', stderr);
-    std::fflush(stderr);
+    buf.FinishAndWriteStderr();
     std::abort();
 }
 
 [[noreturn, gnu::cold, gnu::noinline]] inline void PCheckFail(const char* file, int line,
                                                               const char* expr, int err) noexcept {
-    std::fprintf(stderr, "FATAL [%s:%d] Check failed: %s: %s (errno=%d)\n", file, line, expr,
-                 std::strerror(err), err);
-    std::fflush(stderr);
+    const char* errstr = FormatErrno(err);
+    CheckBuf    buf;
+    buf.Append("FATAL [%s:%d] Check failed: %s: %s (errno=%d)", file, line, expr, errstr, err);
+    buf.FinishAndWriteStderr();
     std::abort();
 }
 
 [[noreturn, gnu::cold, gnu::noinline, gnu::format(printf, 5, 6)]] inline void PCheckFail(
     const char* file, int line, const char* expr, int err, const char* fmt, ...) noexcept {
-    std::fprintf(stderr, "FATAL [%s:%d] Check failed: %s: ", file, line, expr);
+    const char* errstr = FormatErrno(err);
+    CheckBuf    buf;
+    buf.Append("FATAL [%s:%d] Check failed: %s: ", file, line, expr);
     std::va_list args;
     va_start(args, fmt);
-    std::vfprintf(stderr, fmt, args);
+    buf.AppendV(fmt, args);
     va_end(args);
-    std::fprintf(stderr, ": %s (errno=%d)\n", std::strerror(err), err);
-    std::fflush(stderr);
+    buf.Append(": %s (errno=%d)", errstr, err);
+    buf.FinishAndWriteStderr();
     std::abort();
 }
 
