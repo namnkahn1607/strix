@@ -23,3 +23,7 @@ add_library(engine_contract STATIC
     "${PROTO_GEN_DIR}/${PROTO_NAME}.pb.cc" "${PROTO_GEN_DIR}/${PROTO_NAME}.grpc.pb.cc")
 target_link_libraries(engine_contract PUBLIC gRPC::grpc++ protobuf::libprotobuf)
 target_include_directories(engine_contract PUBLIC "${PROTO_GEN_DIR}")
+
+add_module(rpc SOURCES service_impl.cpp
+    DEPS_PRIVATE engine_options
+    DEPS_PUBLIC  engine_contract)
