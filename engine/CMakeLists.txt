@@ -11,6 +11,11 @@ find_package(gRPC CONFIG REQUIRED)
 
 option(ENGINE_WARNING_AS_ERRORS "Treat warnings as errors" OFF)
 
+set(PUBLIC_HEADER_ROOT "${PROJECT_SOURCE_DIR}/include")
+
+list(APPEND CMAKE_MODULE_PATH "${CMAKE_SOURCE_DIR}/cmake")
+include(add-module)
+
 add_library(engine_options INTERFACE)
 set(GCC_CLANG_WARNINGS -march=x86-64-v3 -Wall -Wextra -Wpedantic -Wshadow -Wconversion)
 set(CLANG_ONLY_WARNINGS -Wunreachable-code)
