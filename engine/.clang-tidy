@@ -1,0 +1,28 @@
+Checks: >
+    -*,
+    bugprone-*,
+    -bugprone-easily-swappable-parameters,
+    performance-*,
+    concurrency-mt-unsafe,
+    clang-analyzer-*,
+    readability-identifier-naming
+
+WarningsAsErrors: >
+    bugprone-*,
+    performance-*
+
+HeaderFilterRegex: '^(include|src)/.*'
+FormatStyle: none
+
+CheckOptions:
+    - bugprone-narrowing-conversions.WarnOnIntegerNarrowingConversion: true
+    - bugprone-narrowing-conversions.WarnOnFloatingPointNarrowingConversion: true
+    - bugprone-narrowing-conversions.PedanticMode: true
+    - bugprone-reserved-identifier.AllowedIdentifiers: ''
+    - bugprone-sizeof-expression.WarnOnSizeOfIntegerExpression: false
+    - readability-identifier-naming.ClassCase: CamelCase
+    - readability-identifier-naming.FunctionCase: CamelCase
+    - readability-identifier-naming.VariableCase: lower_case
+    - readability-identifier-naming.PrivateMemberSuffix: '_'
+    - readability-identifier-naming.EnumCase: CamelCase
+    - readability-identifier-naming.EnumConstantCase: CamelCase
