@@ -10,7 +10,7 @@
 #include <cstdlib>
 #include <cstring>
 
-namespace strix::base::detail {
+namespace strix::detail {
 
 // Half of Linux `PIPE_BUF` so a single `write()` stays atomic on pipes.
 inline constexpr std::size_t kCheckBufSize = 2048;
@@ -117,22 +117,21 @@ struct CheckBuf {
     std::abort();
 }
 
-}  // namespace strix::base::detail
+}  // namespace strix::detail
 
 // Runtime check macros (active in both Debug and Release builds).
-#define STRIX_CHECK(cond, ...)                                                  \
-    do {                                                                        \
-        if (!(cond)) [[unlikely]] {                                             \
-            ::strix::base::detail::CheckFail(__FILE__, __LINE__,                \
-                                             #cond __VA_OPT__(, ) __VA_ARGS__); \
-        }                                                                       \
+#define STRIX_CHECK(cond, ...)                                                                \
+    do {                                                                                      \
+        if (!(cond)) [[unlikely]] {                                                           \
+            ::strix::detail::CheckFail(__FILE__, __LINE__, #cond __VA_OPT__(, ) __VA_ARGS__); \
+        }                                                                                     \
     } while (false)
 
-#define STRIX_PCHECK(cond, ...)                                                                \
-    do {                                                                                       \
-        if (!(cond)) [[unlikely]] {                                                            \
-            const int strix_pcheck_errno_ = errno;                                             \
-            ::strix::base::detail::PCheckFail(__FILE__, __LINE__, #cond,                       \
-                                              strix_pcheck_errno_ __VA_OPT__(, ) __VA_ARGS__); \
-        }                                                                                      \
+#define STRIX_PCHECK(cond, ...)                                                          \
+    do {                                                                                 \
+        if (!(cond)) [[unlikely]] {                                                      \
+            const int strix_pcheck_errno_ = errno;                                       \
+            ::strix::detail::PCheckFail(__FILE__, __LINE__, #cond,                       \
+                                        strix_pcheck_errno_ __VA_OPT__(, ) __VA_ARGS__); \
+        }                                                                                \
     } while (false)
