@@ -15,6 +15,7 @@ namespace strix::base {
 // Caller owns the lifetime, and must pair with `Dealloc` using the same `bytes`.
 [[nodiscard]] inline std::byte* Alloc(std::size_t bytes) {
     STRIX_CHECK(bytes != 0, "bytes must be positive");
+
     constexpr int flags = MAP_ANONYMOUS | MAP_PRIVATE | MAP_POPULATE;
     void*         ptr   = ::mmap(nullptr, bytes, PROT_READ | PROT_WRITE, flags, -1, 0);
     if (ptr == MAP_FAILED) {
@@ -29,6 +30,7 @@ inline void Dealloc(std::byte* ptr, std::size_t bytes) noexcept {
     if (ptr == nullptr && bytes == 0) return;
     STRIX_CHECK(ptr != nullptr && bytes != 0, "invalid ptr/size pair (ptr=%p, bytes=%zu)",
                 static_cast<const void*>(ptr), bytes);
+
     const int rc = ::munmap(ptr, bytes);
     STRIX_PCHECK(rc == 0, "munmap failed (ptr=%p, bytes=%zu)", static_cast<const void*>(ptr),
                  bytes);
