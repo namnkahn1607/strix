@@ -4,6 +4,7 @@ list(APPEND CMAKE_MODULE_PATH "${CMAKE_SOURCE_DIR}/cmake")
 include(add-module)
 
 add_subdirectory(sync)
+add_subdirectory(vecindex)
 add_subdirectory(rpc)
 
 add_executable(strix_engine main.cpp)
