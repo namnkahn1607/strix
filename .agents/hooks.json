@@ -1,0 +1,16 @@
+{
+    "codefmt-hook": {
+        "PostToolUse": [
+            {
+                "matcher": "write_file|edit_file",
+                "hooks": [
+                    {
+                        "type": "command",
+                        "command": "./hooks/fmt-on-write.sh",
+                        "timeout": 30
+                    }
+                ]
+            }
+        ]
+    }
+}
