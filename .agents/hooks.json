@@ -1,5 +1,12 @@
 {
     "codefmt-hook": {
+        "PreInvocation": [
+            {
+                "type": "command",
+                "command": "./hooks/announce-refmt.sh",
+                "timeout": 5
+            }
+        ],
         "PostToolUse": [
             {
                 "matcher": "write_file|edit_file",
