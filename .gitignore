@@ -1,5 +1,6 @@
 .cache/
 .spec/
+.venv/
 bin/
 build/
 models/artifacts/
