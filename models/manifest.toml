@@ -1,0 +1,79 @@
+schema_version = 1
+
+[models."all-MiniLM-L6-v2"]
+repo = "sentence-transformers/all-MiniLM-L6-v2"
+revision = "1110a243fdf4706b3f48f1d95db1a4f5529b4d41"
+
+[[models."all-MiniLM-L6-v2".files]]
+remote = "onnx/model.onnx"
+local = "model.onnx"
+sha256 = "6fd5d72fe4589f189f8ebc006442dbb529bb7ce38f8082112682524616046452"
+
+[[models."all-MiniLM-L6-v2".files]]
+remote = "config.json"
+local = "config.json"
+sha256 = "953f9c0d463486b10a6871cc2fd59f223b2c70184f49815e7efbcab5d8908b41"
+
+[[models."all-MiniLM-L6-v2".files]]
+remote = "tokenizer.json"
+local = "tokenizer.json"
+sha256 = "be50c3628f2bf5bb5e3a7f17b1f74611b2561a3a27eeab05e5aa30f411572037"
+
+[[models."all-MiniLM-L6-v2".files]]
+remote = "tokenizer_config.json"
+local = "tokenizer_config.json"
+sha256 = "acb92769e8195aabd29b7b2137a9e6d6e25c476a4f15aa4355c233426c61576b"
+
+[[models."all-MiniLM-L6-v2".files]]
+remote = "special_tokens_map.json"
+local = "special_tokens_map.json"
+sha256 = "303df45a03609e4ead04bc3dc1536d0ab19b5358db685b6f3da123d05ec200e3"
+
+[[models."all-MiniLM-L6-v2".files]]
+remote = "vocab.txt"
+local = "vocab.txt"
+sha256 = "07eced375cec144d27c900241f3e339478dec958f92fddbc551f295c992038a3"
+
+[models."mdbr-leaf-mt"]
+repo = "MongoDB/mdbr-leaf-mt"
+revision = "1ed41b22ce166d66c24f88ebfc340e1f03adb20f"
+
+[[models."mdbr-leaf-mt".files]]
+remote = "onnx/model.onnx"
+local = "model.onnx"
+sha256 = "a3baf4329593c418e720da8634d67ec4eb75a929e9cb197ab3463941a2bd4a39"
+
+[[models."mdbr-leaf-mt".files]]
+remote = "onnx/model.onnx_data"
+local = "model.onnx_data"
+sha256 = "d23ff906eeec6861adf43f7771238323dfcd32e95ce2b9d7cce432054714eded"
+
+[[models."mdbr-leaf-mt".files]]
+remote = "config.json"
+local = "config.json"
+sha256 = "258407cfa27c7e1e502a9c312abebb4f5241bf226972ffc366287f370a3567f1"
+
+[[models."mdbr-leaf-mt".files]]
+remote = "modules.json"
+local = "modules.json"
+sha256 = "9e6e1d1856b2c2fbf3ba7005fb5fc215c49ff6f0a0f917ec9e2110aca9f30ed6"
+
+[[models."mdbr-leaf-mt".files]]
+remote = "tokenizer.json"
+local = "tokenizer.json"
+sha256 = "da0e79933b9ed51798a3ae27893d3c5fa4a201126cef75586296df9b4d2c62a0"
+
+[[models."mdbr-leaf-mt".files]]
+remote = "tokenizer_config.json"
+local = "tokenizer_config.json"
+sha256 = "46ac231e9b955a8af80fc7f23a0ecc65b524f1df84a02c2c82cbca354fb207b4"
+
+[[models."mdbr-leaf-mt".files]]
+remote = "special_tokens_map.json"
+local = "special_tokens_map.json"
+sha256 = "5aa43c2f985a25296d5a5ce621c2f77376ca8091a47993c492fd5460b895b140"
+
+[[models."mdbr-leaf-mt".files]]
+remote = "vocab.txt"
+local = "vocab.txt"
+sha256 = "07eced375cec144d27c900241f3e339478dec958f92fddbc551f295c992038a3"

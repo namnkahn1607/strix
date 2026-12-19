@@ -2,6 +2,7 @@
 .spec/
 bin/
 build/
+models/artifacts/
 ort/
 out/
 tools/
