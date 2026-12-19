@@ -44,7 +44,7 @@ A single binary `strix` (`controlplane/cmd/strix`) provides both `strix daemon` 
 
 | Command | Behavior |
 | --- | --- |
-| `strix daemon` | Run the Supervisor in the foreground: validate runtime dir, acquire `flock`, load config pointer, bind `control.sock`. |
+| `strix daemon [--gateway-bin <path>] [--engine-bin <path>]` | Run the Supervisor in the foreground: validate runtime dir, acquire `flock`, load config pointer, bind `control.sock`. Optional flags override sibling binary resolution for local dev/testing. |
 | `strix config <path>` | Canonicalize `<path>` to an absolute path and send `PUT /v1/config`. Daemon validates YAML (only when `Idle`); on success atomically updates `$XDG_CONFIG_HOME/strix/config.path`. Errors fail here rather than waiting for `serve`. |
 | `strix serve [-p] [data.jsonl...]` | Start the data plane. Always re-reads and re-validates config from disk before spawning any child. `-p/--precache` loads entries from one or more datasets before serving. Streams NDJSON progress. |
 | `strix ask [options] "<prompt>"` | Query the cache; `-l/--llm` forwards a miss upstream; `-r/--roundtrip` reports proxy receive-to-found time (measurement error accepted) |
@@ -76,7 +76,7 @@ shutdown:                         # optional; defaults shown
   daemon_cap: 10s                 # > 0; warn if gateway_timeout + engine_timeout >= daemon_cap
 ```
 
-Child binaries default to siblings of the `strix` executable (`strix-gateway`, `strix_engine`), with optional overrides for development and testing.
+Child binary paths do **not** live in YAML. `strix daemon` resolves `strix-gateway` and `strix_engine` as siblings of `os.Executable()` (after `filepath.EvalSymlinks`), keeping YAML portable across checkouts and machines. For local dev/testing (e.g., swapping a Debug/ASan/TSan C++ Engine build without re-staging), `strix daemon` accepts optional `--gateway-bin` and `--engine-bin` override flags; Go unit tests inject paths directly via struct fields.
 
 ## Exit Codes
 
