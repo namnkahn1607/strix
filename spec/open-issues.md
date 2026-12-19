@@ -16,7 +16,7 @@
 | OI-03 | **4-bit version wrap** | 16 acquisitions of one node return the same version. Safe only if the node ID cannot recycle during a protected read (RCL-03). Check every reader that relies on the version without a hazard. |
 | OI-04 | **Vector and centroid lifetime during search** | Hazard Offsets cover payload reads. What stops a searcher from reading a vector slot or old centroid buffer while it is being reused (VEC-04)? |
 | OI-05 | **DEAD landing on a PENDING node** | DEAD is unguarded (RCL-01) and writes require PENDING (MEM-04). Check-then-write is not atomic. Can GC or the zombie sweep kill and recycle a node while its writer is still copying? |
-| OI-06 | **Byte threshold does not bound tokens** | With a subword tokenizer, N bytes can yield close to N tokens. A byte threshold far above the token limit does not guarantee the limit. Verify the Engine's behavior on overflow (reject or truncate). Silent truncation can cause false cache hits. |
+| OI-06 | **Byte threshold does not bound tokens** | With a subword tokenizer, N bytes can yield close to N tokens. Mitigation decided: Gateway enforces only a byte-size DoS/framing cap, while Engine runs untruncated `tokenizer.onnx` and rejects overflow before transformer inference (SYS-01; see [inference.md](design/inference.md)). Remains open until Engine overflow status/handling is implemented and ORT-EXT non-truncation is verified. |
 | OI-09 | **StoreLoad ordering** |  The hazard publish must come before the revalidating load, and the GC's hazard scan is ordered against the state that revalidation observes. But `acquire`/`release` alone allows store-load reordering: reader and GC can each miss the other. |
 
 ## Undecided design
@@ -43,4 +43,4 @@
 | G-04 | Which thread runs Snowplow GC, and how it relates to the three background jobs. |
 | G-05 | Staleness criterion for PENDING zombies. |
 | G-07 | Shutdown order among processes. |
-| G-08 | Vector dimension, L0 capacity, behavior when L0 or the ring is full. |
+| G-08 | L0 capacity, behavior when L0 or the ring is full. |

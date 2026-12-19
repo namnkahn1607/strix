@@ -1,7 +1,7 @@
 # Gateway
 
 - Developed using `net/http`; use `buger/jsonparser` instead of `encoding/json` for request prompt extraction to limit GC pressure on P99.
-- Prompt-size pre-filter threshold depends on the embedding model, specifically the tokenization (see [inference.md](inference.md)).
+- Prompt-size pre-filter acts as a cheap byte-size DoS / UDS-framing cap only; exact token-limit enforcement happens in Engine after tokenization and before transformer inference (see [inference.md](inference.md), OI-06).
 
 ## Thundering Herd controller
 Singleflight + Pub/Sub (CTL-01).
