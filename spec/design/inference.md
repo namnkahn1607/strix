@@ -24,10 +24,9 @@
 ## Model artifact layout
 - Artifacts live at top-level `models/` (plane-agnostic so Control Plane, Engine, and offline tooling stay decoupled). Neither Engine nor Control Plane hardcodes repo paths; runtime bundle paths are injected via config or `STRIX_MODEL_DIR`.
 - Git-tracked:
-  - `models/manifest.toml` (pinned HF repo, 40-char commit SHA, per-file SHA-256, model contract metadata).
+  - `models/manifest.toml` (pinned HF repo, 40-char commit SHA, per-file SHA-256).
   - `models/golden/` (shared adversarial `corpus.jsonl` and per-model `<model-name>.expected.jsonl`).
   - `models/scripts/` (fetch, inspect, graph surgery, quantization, tokenizer export, golden generation).
 - Gitignored materialized bundle per full model name (`models/artifacts/<model-name>/`, e.g., `all-MiniLM-L6-v2`, `mdbr-leaf-mt`):
   - `upstream/`: verbatim HF files fetched via `curl` + SHA-256 verification (atomic move, idempotent skip on hash match). Filenames stay verbatim to preserve `.onnx_data` external weight references and 1:1 hash mapping.
   - `derived/`: locally generated `tokenizer.onnx` and target-specific `transformer.<target>.onnx` (e.g., `transformer.avx2.onnx`, `transformer.avx512-vnni.onnx`).
-  - `.model-stamp`: manifest/pin digest for staleness detection.
