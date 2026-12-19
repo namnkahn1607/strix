@@ -150,7 +150,6 @@ A single actor goroutine owns all mutable state. Control server handlers send `C
 - **Error format:** `{"error":{"code":"already_serving","message":"..."}}`. State conflicts return HTTP `409 Conflict`. Error codes map directly to exit codes `0`–`5`.
 - **`POST /v1/quit` ordering:** Data plane shutdown finishes, then the HTTP `200 OK` response is flushed to the client *before* closing the listener and exiting, preventing the client from observing `EOF`/connection reset.
 - **Path canonicalization:** Because daemon `cwd` may differ from client `cwd`, the client converts file paths to absolute paths before sending. The daemon opens files using its own UID/permissions.
-- **Build-ID check:** Every daemon response includes `X-Strix-Build`. The client compares it against its own build ID and emits a warning on mismatch (e.g., rebuilt binary talking to an older running daemon).
 - **Client timeouts:** `2s` connect timeout. `stop` and `quit` wait for the daemon shutdown cap (`10s`) plus a small margin.
 
 ## `strix status`
@@ -158,7 +157,7 @@ A single actor goroutine owns all mutable state. Control server handlers send `C
 | Field | Meaning |
 | --- | --- |
 | `state` | `Idle`, `Starting`, `Running`, or `Stopping` |
-| `uptime`, `build_id` | Daemon uptime and build identifier |
+| `uptime` | Daemon uptime |
 | `config_path` | Absolute path currently pointed to by `config.path` |
 | `config_error` | Config load/validation error at daemon startup, if any |
 | `pids` | PIDs of Gateway and Engine (when active) |
@@ -186,7 +185,6 @@ This is the initial observability anchor. `status --verbose` (fetching relaxed-a
 | Two concurrent `serve` calls | One succeeds; the other receives `already_serving` (HTTP 409, exit `4`) |
 | `serve` while `Stopping` | Rejected with `stopping` (not queued) |
 | Terminal closed (`SIGHUP`) | Treated as `quit` |
-| New binary talking to old daemon | Client warns on `X-Strix-Build` mismatch |
 | Runtime dir has wrong mode/owner or is a symlink | Daemon refuses to start |
 | Missing/corrupt `config.path` or target file at startup | Daemon starts in `Idle` with `config_error`; `serve` rejected with `invalid_config` until fixed via `strix config` |
 | Config file modified after `strix config` | `serve` re-reads and re-validates; errors abort `serve` before spawning any child |
@@ -204,7 +202,7 @@ Streaming JSONL: two passes (line count, then stream), per-RPC timeout, load-she
 - **Shutdown ordering & timeouts:** Inject delay into Gateway and verify Engine never receives `SIGTERM` before Gateway exits; verify timeout escalation to `SIGKILL` (`5s`/`3s`/`10s` defaults) and warning when `gateway_timeout + engine_timeout >= daemon_cap`.
 - **Active readiness fast-fail:** Verify child crash during startup aborts probing immediately rather than hitting timeout; verify Gateway fails `serve` if public TCP bind fails.
 - **Config flow:** Verify atomic `config.path` write (interrupted write leaves no corrupt pointer), invalid config preserves previous pointer, tests isolate via temporary `XDG_CONFIG_HOME`, and `serve` re-reads files modified after `strix config`.
-- **End-to-end:** Exercise real compiled binaries across exit codes `0`–`5`, `SIGHUP`, `SO_PEERCRED`, and `X-Strix-Build` mismatch warning.
+- **End-to-end:** Exercise real compiled binaries across exit codes `0`–`5`, `SIGHUP`, and `SO_PEERCRED`.
 
 ## Superseded
 
