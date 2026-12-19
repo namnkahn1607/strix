@@ -6,7 +6,7 @@ include(add-module)
 add_subdirectory(sync)
 add_subdirectory(memcache)
 add_subdirectory(vecindex)
-add_subdirectory(rpc)
+add_subdirectory(server)
 
 add_executable(strix_engine main.cpp)
 target_link_libraries(strix_engine PRIVATE engine_options)
