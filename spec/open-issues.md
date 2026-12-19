@@ -23,7 +23,6 @@
 
 | ID | Name | Statement |
 | -- | ---- | --------- |
-| OI-07 | **CLI lifecycle** | Single-instance guarantee without the PID lockfile (candidate: in-memory flag set by a cobra pre-run hook); stop/quit mechanism; whether five commands suffice. `IMPLY` A flag in process memory is invisible to a second process, so it cannot enforce single instance across invocations by itself. |
 | OI-08 | **EBR beneath Snowplow GC** | Systemic barrier versus per-operation patches. |
 | OI-10 | **Undefined PENDING timeout** | Since acquisition happens in Check and publication in Set, PENDING spans an upstream LLM call. The zombie sweep then needs a timeout longer than that call, and a late Set may target a recycled node. |
 
@@ -42,5 +41,4 @@
 | G-03 | Similarity threshold for a hit. |
 | G-04 | Which thread runs Snowplow GC, and how it relates to the three background jobs. |
 | G-05 | Staleness criterion for PENDING zombies. |
-| G-07 | Shutdown order among processes. |
 | G-08 | L0 capacity, behavior when L0 or the ring is full. |

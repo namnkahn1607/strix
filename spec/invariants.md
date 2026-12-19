@@ -63,7 +63,9 @@ MEM (arena, node metadata) · SYNC (lock-free structures, threading) · RCL (rec
 | -- | --------- | --- |
 | SYS-01 | Engine re-validates every semantic invariant of its inputs, regardless of Gateway-side validation. | No trust across the process boundary; avoid gRPC edge cases. |
 | SYS-02 | Star topology: Supervisor forks Gateway and Engine as siblings. |
-| SYS-03 | When any processes dies, shutdown is ordered and graceful and no zombie remains (through "death pipes") | Orphaned or zombie children leak resources and block restart. |
+| SYS-03 | Graceful shutdown and unexpected child death tear down the data plane in deterministic order (Gateway before Engine) with bounded timeouts and no zombies; abrupt daemon death (SIGKILL/OOM) triggers unordered child self-termination via Death Pipes so no child outlives the daemon. | Orphaned or zombie children leak resources and block restart; draining Gateway before stopping Engine prevents aborting in-flight RPCs on the graceful path. |
+| SYS-04 | At most one daemon runs per runtime directory, enforced by a kernel flock on strix.lock inherited by child processes; strix.lock is never unlinked while active, and children must not bulk-close inherited FDs (e.g., closefrom). | Prevents split-brain instances and ensures a restarted daemon cannot start until all children of a killed daemon have exited. |
+| SYS-05 | Child processes run in their own process group (Setpgid), isolating them from terminal-broadcast signals so shutdown ordering is strictly controlled by Supervisor. | Terminal SIGINT would otherwise hit children directly and bypass ordered shutdown (SYS-03). |
 
 ## CTL: Control plane
 
