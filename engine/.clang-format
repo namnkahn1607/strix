@@ -1,0 +1,18 @@
+Language: Cpp
+BasedOnStyle: Google
+ColumnLimit: 100
+
+AccessModifierOffset: -4
+AlignConsecutiveAssignments:
+    Enabled: true
+AlignConsecutiveDeclarations:
+    Enabled: true
+AllowShortBlocksOnASingleLine: true
+BreakConstructorInitializers: BeforeComma
+DerivePointerAlignment: false
+IndentWidth: 4
+InsertNewlineAtEOF: true
+PointerAlignment: Left
+SortIncludes: true
+TabWidth: 4
+UseTab: Never
