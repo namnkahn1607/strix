@@ -2,3 +2,8 @@
 	path = engine/external/vcpkg
 	url = https://github.com/microsoft/vcpkg.git
 	shallow = true
+[submodule "engine/external/onnxruntime"]
+	path = engine/external/onnxruntime
+	url = https://github.com/microsoft/onnxruntime.git
+	shallow = true
+	ignore = dirty
