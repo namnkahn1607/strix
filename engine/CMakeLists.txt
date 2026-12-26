@@ -9,10 +9,15 @@ option(WARNINGS_AS_ERRORS "Treat warnings as errors" OFF)
 
 add_library(engine_options INTERFACE)
 target_compile_options(engine_options INTERFACE
-    "-march=native -Wall -Wextra -Wpedantic -Wshadow -Wconversion"
+    -march=native
+    -Wall
+    -Wextra
+    -Wpedantic
+    -Wshadow
+    -Wconversion
     "$<$<CXX_COMPILER_ID:Clang>:-Wunreachable-code>")
 if(WARNINGS_AS_ERRORS)
-    target_compile_options(engine_options INTERFACE "-Werror")
+    target_compile_options(engine_options INTERFACE -Werror)
 endif()
 
 add_subdirectory(src)
