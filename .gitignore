@@ -1,4 +1,5 @@
 .cache
+.venv
 build
 bin
 compile_commands.json

@@ -1,0 +1,7 @@
+[project]
+name = "strix"
+version = "0.1.0"
+description = "A high-performance semantic cache proxy for LLMs"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = []
