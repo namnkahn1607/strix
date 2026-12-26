@@ -31,7 +31,7 @@
             "binaryDir": "${sourceDir}/build/debug",
             "cacheVariables": {
                 "CMAKE_BUILD_TYPE": "Debug",
-                "VCPKG_TARGET_TRIPLET": "x64-linux",
+                "VCPKG_TARGET_TRIPLET": "x64-linux-clang",
                 "VCPKG_INSTALLED_DIR": "${sourceDir}/build/vcpkg_installed-dbg"
             }
         },
@@ -42,6 +42,7 @@
             "binaryDir": "${sourceDir}/build/release",
             "cacheVariables": {
                 "CMAKE_BUILD_TYPE": "Release",
+                "VCPKG_TARGET_TRIPLET": "x64-linux-clang-release",
                 "VCPKG_INSTALLED_DIR": "${sourceDir}/build/vcpkg_installed-rel"
             }
         }
