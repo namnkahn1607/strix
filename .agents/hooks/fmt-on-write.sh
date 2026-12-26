@@ -6,10 +6,10 @@ trap 'printf "{}\n"' EXIT
 log() { echo "$*" >&2; }
 die() { echo "$*" >&2; exit 0; }
 
-command -v gofmt >/dev/null || die "gofmt missing"
-command -v clang-format >/dev/null || die "clang-format missing"
-command -v jq >/dev/null || die "jq missing"
-command -v realpath >/dev/null || die "realpath missing"
+command -v gofmt >/dev/null 2>&1 || die "gofmt missing"
+command -v clang-format >/dev/null 2>&1 || die "clang-format missing"
+command -v jq >/dev/null 2>&1 || die "jq missing"
+command -v realpath >/dev/null 2>&1 || die "realpath missing"
 
 payload=$(cat)
 err=$(jq -r '.error // ""' <<<"$payload" 2>/dev/null)
