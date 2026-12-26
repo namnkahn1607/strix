@@ -1,0 +1,72 @@
+diff --git a/engine/CMakePresets.json b/engine/CMakePresets.json
+index 9484ee7..64b0911 100644
+--- a/engine/CMakePresets.json
++++ b/engine/CMakePresets.json
+@@ -17,6 +17,9 @@
+             "cacheVariables": {
+                 "CMAKE_C_COMPILER": "clang",
+                 "CMAKE_CXX_COMPILER": "clang++",
++                "CMAKE_EXE_LINKER_FLAGS": "-fuse-ld=lld",
++                "CMAKE_SHARED_LINKER_FLAGS": "-fuse-ld=lld",
++                "CMAKE_MODULE_LINKER_FLAGS": "-fuse-ld=lld",
+                 "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
+                 "CMAKE_TOOLCHAIN_FILE": "${sourceDir}/external/vcpkg/scripts/buildsystems/vcpkg.cmake",
+                 "VCPKG_OVERLAY_TRIPLETS": "${sourceDir}/cmake/vcpkg-triplets",
+diff --git a/engine/cmake/toolchains/linux-clang.cmake b/engine/cmake/toolchains/linux-clang.cmake
+index e663452..8def79b 100644
+--- a/engine/cmake/toolchains/linux-clang.cmake
++++ b/engine/cmake/toolchains/linux-clang.cmake
+@@ -1,13 +1,44 @@
+ # cmake/toolchains/linux-clang.cmake
+-# vcpkg chainload toolchain for Linux x86-64 using Clang.
++# vcpkg chainload toolchain for Linux x86-64 using Clang, lld, and LLVM binutils.
+ 
+-set(CMAKE_C_COMPILER clang)
+-set(CMAKE_CXX_COMPILER clang++)
++if(NOT _STRIX_LINUX_CLANG_TOOLCHAIN)
++    set(_STRIX_LINUX_CLANG_TOOLCHAIN 1)
+ 
+-if(DEFINED Z_VCPKG_ROOT_DIR)
+-    include("${Z_VCPKG_ROOT_DIR}/scripts/toolchains/linux.cmake")
+-elseif(DEFINED _VCPKG_ROOT_DIR)
+-    include("${_VCPKG_ROOT_DIR}/scripts/toolchains/linux.cmake")
+-else()
+-    include("${CMAKE_CURRENT_LIST_DIR}/../../external/vcpkg/scripts/toolchains/linux.cmake")
++    if(NOT DEFINED CMAKE_C_COMPILER)
++        set(CMAKE_C_COMPILER clang)
++    endif()
++    if(NOT DEFINED CMAKE_CXX_COMPILER)
++        set(CMAKE_CXX_COMPILER clang++)
++    endif()
++
++    find_program(_llvm_ar NAMES llvm-ar)
++    if(_llvm_ar)
++        set(CMAKE_AR "${_llvm_ar}" CACHE FILEPATH "Archiver")
++        set(CMAKE_C_COMPILER_AR "${_llvm_ar}" CACHE FILEPATH "C compiler archiver")
++        set(CMAKE_CXX_COMPILER_AR "${_llvm_ar}" CACHE FILEPATH "CXX compiler archiver")
++    endif()
++
++    find_program(_llvm_ranlib NAMES llvm-ranlib)
++    if(_llvm_ranlib)
++        set(CMAKE_RANLIB "${_llvm_ranlib}" CACHE FILEPATH "Ranlib")
++        set(CMAKE_C_COMPILER_RANLIB "${_llvm_ranlib}" CACHE FILEPATH "C compiler ranlib")
++        set(CMAKE_CXX_COMPILER_RANLIB "${_llvm_ranlib}" CACHE FILEPATH "CXX compiler ranlib")
++    endif()
++
++    find_program(_llvm_nm NAMES llvm-nm)
++    if(_llvm_nm)
++        set(CMAKE_NM "${_llvm_nm}" CACHE FILEPATH "NM")
++    endif()
++
++    string(APPEND CMAKE_EXE_LINKER_FLAGS_INIT " -fuse-ld=lld ")
++    string(APPEND CMAKE_SHARED_LINKER_FLAGS_INIT " -fuse-ld=lld ")
++    string(APPEND CMAKE_MODULE_LINKER_FLAGS_INIT " -fuse-ld=lld ")
++    
++    if(DEFINED Z_VCPKG_ROOT_DIR)
++        include("${Z_VCPKG_ROOT_DIR}/scripts/toolchains/linux.cmake")
++    elseif(DEFINED _VCPKG_ROOT_DIR)
++        include("${_VCPKG_ROOT_DIR}/scripts/toolchains/linux.cmake")
++    else()
++        include("${CMAKE_CURRENT_LIST_DIR}/../../external/vcpkg/scripts/toolchains/linux.cmake")
++    endif()
+ endif()
