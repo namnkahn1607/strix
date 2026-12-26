@@ -1,0 +1,48 @@
+[
+    {
+        "repo": "MongoDB/mdbr-leaf-mt",
+        "revision": "1ed41b22ce166d66c24f88ebfc340e1f03adb20f",
+        "files": [
+            {
+                "remote": "onnx/model.onnx",
+                "local": "model.onnx",
+                "sha256": "a3baf4329593c418e720da8634d67ec4eb75a929e9cb197ab3463941a2bd4a39"
+            },
+            {
+                "remote": "onnx/model.onnx_data",
+                "local": "model.onnx_data",
+                "sha256": "d23ff906eeec6861adf43f7771238323dfcd32e95ce2b9d7cce432054714eded"
+            },
+            {
+                "remote": "config.json",
+                "local": "config.json",
+                "sha256": "258407cfa27c7e1e502a9c312abebb4f5241bf226972ffc366287f370a3567f1"
+            },
+            {
+                "remote": "modules.json",
+                "local": "modules.json",
+                "sha256": "9e6e1d1856b2c2fbf3ba7005fb5fc215c49ff6f0a0f917ec9e2110aca9f30ed6"
+            },
+            {
+                "remote": "tokenizer.json",
+                "local": "tokenizer.json",
+                "sha256": "da0e79933b9ed51798a3ae27893d3c5fa4a201126cef75586296df9b4d2c62a0"
+            },
+            {
+                "remote": "tokenizer_config.json",
+                "local": "tokenizer_config.json",
+                "sha256": "46ac231e9b955a8af80fc7f23a0ecc65b524f1df84a02c2c82cbca354fb207b4"
+            },
+            {
+                "remote": "special_tokens_map.json",
+                "local": "special_tokens_map.json",
+                "sha256": "5aa43c2f985a25296d5a5ce621c2f77376ca8091a47993c492fd5460b895b140"
+            },
+            {
+                "remote": "vocab.txt",
+                "local": "vocab.txt",
+                "sha256": "07eced375cec144d27c900241f3e339478dec958f92fddbc551f295c992038a3"
+            }
+        ]
+    }
+]
