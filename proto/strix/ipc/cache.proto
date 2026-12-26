@@ -1,0 +1,33 @@
+syntax = "proto3";
+
+package strix.ipc;
+
+enum CacheState {
+  CACHE_STATE_UNSPECIFIED = 0;
+  CACHE_STATE_HIT = 1;
+  CACHE_STATE_MISS = 2;
+}
+
+message CheckRequest {
+  string prompt = 1;
+}
+
+message CheckResponse {
+  CacheState check_state = 1;
+  uint32 node_id = 2;
+  bytes cached_payload = 3;
+}
+
+message SetRequest {
+  uint32 node_id = 1;
+  bytes uncached_payload = 2;
+}
+
+message SetResponse {
+  bool success = 1;
+}
+
+service CacheService {
+  rpc Check(CheckRequest) returns (CheckResponse); // READ
+  rpc Set(SetRequest) returns (SetResponse); // WRITE
+}
