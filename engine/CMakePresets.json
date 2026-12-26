@@ -17,6 +17,8 @@
             "cacheVariables": {
                 "CMAKE_EXPORT_COMPILE_COMMANDS": "ON",
                 "CMAKE_TOOLCHAIN_FILE": "${sourceDir}/external/vcpkg/scripts/buildsystems/vcpkg.cmake",
+                "VCPKG_OVERLAY_TRIPLETS": "${sourceDir}/cmake/vcpkg-triplets",
+                "VCPKG_HOST_TRIPLET": "x64-linux-host",
                 "VCPKG_INSTALL_OPTIONS": "--clean-after-build"
             }
         },
@@ -38,8 +40,6 @@
             "binaryDir": "${sourceDir}/build/release",
             "cacheVariables": {
                 "CMAKE_BUILD_TYPE": "Release",
-                "VCPKG_OVERLAY_TRIPLETS": "${sourceDir}/cmake/vcpkg-triplets",
-                "VCPKG_TARGET_TRIPLET": "x64-linux-release",
                 "VCPKG_INSTALLED_DIR": "${sourceDir}/build/vcpkg_installed-rel"
             }
         }
