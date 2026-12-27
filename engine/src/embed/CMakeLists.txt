@@ -8,3 +8,7 @@ set_target_properties(ONNXRuntime PROPERTIES
     IMPORTED_LOCATION "${ORT_ROOT}/lib/libonnxruntime.so"
     INTERFACE_INCLUDE_DIRECTORIES "${ORT_ROOT}/include"
     INTERFACE_SYSTEM_INCLUDE_DIRECTORIES "${ORT_ROOT}/include")
+
+add_module(embed
+    SOURCES tokenizer.cpp
+    DEPS_PRIVATE ONNXRuntime)
