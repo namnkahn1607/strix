@@ -5,19 +5,24 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
-option(WARNINGS_AS_ERRORS "Treat warnings as errors" OFF)
+option(STRIX_WARNINGS_AS_ERRORS "Treat warnings as errors" OFF)
+option(STRIX_BUILD_TESTS "Build tests" ON)
 
 add_library(engine_options INTERFACE)
 target_compile_options(engine_options INTERFACE
     "$<$<CXX_COMPILER_ID:GNU,Clang>:-march=native;-Wall;-Wextra;-Wpedantic;-Wshadow;-Wconversion>"
     "$<$<CXX_COMPILER_ID:Clang>:-Wunreachable-code>")
-if(WARNINGS_AS_ERRORS)
+if(STRIX_WARNINGS_AS_ERRORS)
     target_compile_options(engine_options INTERFACE "$<$<CXX_COMPILER_ID:GNU,Clang>:-Werror>")
 endif()
 
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_SOURCE_DIR}/cmake")
 
 add_subdirectory(src)
+if(STRIX_BUILD_TESTS)
+    enable_testing()
+    add_subdirectory(tests)
+endif()
 
 if(CMAKE_EXPORT_COMPILE_COMMANDS AND CMAKE_BUILD_TYPE STREQUAL "Debug")
     file(CREATE_LINK "${CMAKE_BINARY_DIR}/compile_commands.json"
