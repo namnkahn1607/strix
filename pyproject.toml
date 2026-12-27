@@ -8,3 +8,6 @@ dependencies = [
     "onnx>=1.24.0",
     "tokenizers>=1.0.1",
 ]
+
+[tool.ruff]
+line-length = 100
