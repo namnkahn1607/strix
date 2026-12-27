@@ -2,3 +2,4 @@
 !.gitignore
 !manifest.json
 !fetch.sh
+!gen_tokenizer.py
