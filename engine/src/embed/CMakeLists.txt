@@ -10,5 +10,8 @@ set_target_properties(ONNXRuntime PROPERTIES
     INTERFACE_SYSTEM_INCLUDE_DIRECTORIES "${ORT_ROOT}/include")
 
 add_module(embed
-    SOURCES tokenizer.cpp embedder.cpp
-    DEPS_PRIVATE ONNXRuntime)
+    SOURCES
+        tokenizer.cpp
+        embedder.cpp
+    DEPS_PRIVATE
+        ONNXRuntime)
