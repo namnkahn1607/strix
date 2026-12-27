@@ -50,5 +50,19 @@
     "buildPresets": [
         { "name": "debug", "configurePreset": "debug", "jobs": 4 },
         { "name": "release", "configurePreset": "release", "jobs": 4 }
+    ],
+    "testPresets": [
+        {
+            "name": "debug",
+            "configurePreset": "debug",
+            "output": { "outputOnFailure": true },
+            "execution": { "noTestsAction": "error" }
+        },
+        {
+            "name": "release",
+            "configurePreset": "release",
+            "output": { "outputOnFailure": true },
+            "execution": { "noTestsAction": "error" }
+        }
     ]
 }
