@@ -1,6 +1,13 @@
 Checks: >
     -*,
+    bugprone-*,
+    performance-*,
+    concurrency-mt-unsafe,
     readability-identifier-naming
+
+WarningsAsErrors: >
+    bugprone-*,
+    performance-*
 
 HeaderFilterRegex: '^(include|src)/.*'
 FormatStyle: none
