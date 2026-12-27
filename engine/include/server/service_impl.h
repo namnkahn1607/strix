@@ -7,7 +7,9 @@ namespace strix::server {
 
 class CacheServiceImpl final : public ipc::CacheService::Service {
 public:
-    CacheServiceImpl() = delete;
+    CacheServiceImpl()                                   = default;
+    CacheServiceImpl(const CacheServiceImpl&)            = delete;
+    CacheServiceImpl& operator=(const CacheServiceImpl&) = delete;
 
     grpc::Status Check(grpc::ServerContext* ctx, const ipc::CheckRequest* req,
                        ipc::CheckResponse* resp) override;
