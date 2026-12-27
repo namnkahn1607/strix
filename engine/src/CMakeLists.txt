@@ -1,6 +1,4 @@
 set(PUBLIC_HEADER_ROOT "${PROJECT_SOURCE_DIR}/include")
-
-list(APPEND CMAKE_MODULE_PATH "${CMAKE_SOURCE_DIR}/cmake")
 include(add-module)
 
 add_subdirectory(embed)

@@ -15,6 +15,8 @@ if(WARNINGS_AS_ERRORS)
     target_compile_options(engine_options INTERFACE "$<$<CXX_COMPILER_ID:GNU,Clang>:-Werror>")
 endif()
 
+list(APPEND CMAKE_MODULE_PATH "${CMAKE_SOURCE_DIR}/cmake")
+
 add_subdirectory(src)
 
 if(CMAKE_EXPORT_COMPILE_COMMANDS AND CMAKE_BUILD_TYPE STREQUAL "Debug")
