@@ -10,7 +10,6 @@
 #include "embed/tokenizer.h"
 
 namespace strix::embed {
-
 namespace detail {
 
 inline constexpr std::array<const char*, 1> kTokenizerInputNames  = {"text"};

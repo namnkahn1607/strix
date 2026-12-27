@@ -5,7 +5,6 @@
 #include "tokenizer_internal.h"
 
 namespace strix::embed {
-
 namespace {
 
 Status ValidateTokenizerContract(const Ort::Session& session) {

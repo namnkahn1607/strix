@@ -14,7 +14,6 @@
 #include "tokenizer_internal.h"
 
 namespace strix::embed {
-
 namespace {
 
 inline constexpr std::array<const char*, 3> kEncoderInputNames = {
