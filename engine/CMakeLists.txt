@@ -7,6 +7,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 option(STRIX_WARNINGS_AS_ERRORS "Treat warnings as errors" OFF)
 option(STRIX_BUILD_TESTS "Build tests" ON)
+option(STRIX_BUILD_BENCHMARKS "Build benchmarks" ON)
 
 add_library(engine_options INTERFACE)
 target_compile_options(engine_options INTERFACE
@@ -22,6 +23,9 @@ add_subdirectory(src)
 if(STRIX_BUILD_TESTS)
     enable_testing()
     add_subdirectory(tests)
+endif()
+if(STRIX_BUILD_BENCHMARKS)
+    add_subdirectory(bench)
 endif()
 
 if(CMAKE_EXPORT_COMPILE_COMMANDS AND CMAKE_BUILD_TYPE STREQUAL "Debug")
