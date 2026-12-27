@@ -12,7 +12,7 @@ target_compile_options(engine_options INTERFACE
     "$<$<CXX_COMPILER_ID:GNU,Clang>:-march=native;-Wall;-Wextra;-Wpedantic;-Wshadow;-Wconversion>"
     "$<$<CXX_COMPILER_ID:Clang>:-Wunreachable-code>")
 if(WARNINGS_AS_ERRORS)
-    target_compile_options(engine_options INTERFACE "$<$<CXX_COMPILER_ID:GNU,Clang>:-Werror")
+    target_compile_options(engine_options INTERFACE "$<$<CXX_COMPILER_ID:GNU,Clang>:-Werror>")
 endif()
 
 add_subdirectory(src)
