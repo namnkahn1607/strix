@@ -17,7 +17,6 @@ struct EmbedderConfig {
     std::filesystem::path tokenizer_path;
     std::filesystem::path model_path;
     int                   intra_op_threads = 1;
-    int                   inter_op_threads = 1;
     std::size_t           max_tokens       = 512;
     bool                  l2_normalize     = true;
     bool                  enable_profiling = false;

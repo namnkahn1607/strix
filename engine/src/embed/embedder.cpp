@@ -142,9 +142,6 @@ Result<Embedder> Embedder::Create(const EmbedderConfig& config) {
     if (config.intra_op_threads < 1) {
         return Status::InvalidArgument("EmbedderConfig.intra_op_threads must be >= 1");
     }
-    if (config.inter_op_threads < 1) {
-        return Status::InvalidArgument("EmbedderConfig.inter_op_threads must be >= 1");
-    }
     if (config.max_tokens == 0) {
         return Status::InvalidArgument("EmbedderConfig.max_tokens must be > 0");
     }
@@ -168,7 +165,7 @@ Result<Embedder> Embedder::Create(const EmbedderConfig& config) {
     try {
         Ort::SessionOptions opts;
         opts.SetIntraOpNumThreads(config.intra_op_threads);
-        opts.SetInterOpNumThreads(config.inter_op_threads);
+        opts.SetInterOpNumThreads(1);
         opts.SetExecutionMode(ExecutionMode::ORT_SEQUENTIAL);
         opts.SetGraphOptimizationLevel(GraphOptimizationLevel::ORT_ENABLE_ALL);
         if (config.enable_profiling) opts.EnableProfiling(config.profile_prefix.c_str());
