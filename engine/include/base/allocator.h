@@ -14,7 +14,7 @@ namespace strix {
 [[nodiscard]] inline std::byte* AllocPages(std::size_t bytes) {
     ASSERT(bytes != 0, "bytes must be positive");
 
-    constexpr int flags = MAP_POPULATE | MAP_PRIVATE | MAP_POPULATE;
+    constexpr int flags = MAP_ANONYMOUS | MAP_PRIVATE | MAP_POPULATE;
     void*         ptr   = ::mmap(nullptr, bytes, PROT_READ | PROT_WRITE, flags, -1, 0);
     if (ptr == MAP_FAILED) {
         throw std::system_error(errno, std::generic_category(), "mmap failed");
