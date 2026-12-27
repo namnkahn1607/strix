@@ -1,3 +1,5 @@
+find_package(nlohmann_json CONFIG REQUIRED)
+
 add_module_test(embed
     SOURCES
         embedder_test.cpp
