@@ -17,7 +17,14 @@
 namespace strix::bench {
 namespace {
 
-inline constexpr std::array<std::size_t, 3> kTokenLengths = {32, 128, 512};
+inline constexpr std::array<std::size_t, 3> kProfileTokenLengths = {32, 128, 512};
+inline constexpr std::array<ModelDtype, 2>  kProfileDtypes       = {
+    ModelDtype::kFp32,
+    ModelDtype::kInt8,
+};
+
+inline constexpr int kProfileWarmupIters = 2;
+inline constexpr int kProfileIters       = 10;
 
 struct EvalPair {
     std::string_view label;
@@ -99,7 +106,7 @@ int RunFidelityCheck(BenchContext& ctx) {
     }
 
     std::printf("\n=== FP32 vs INT8 Self-Cosine Drift (dim=%zu) ===\n", dim);
-    for (const std::size_t tokens : kTokenLengths) {
+    for (const std::size_t tokens : kProfileTokenLengths) {
         const std::string tag = "prose_" + std::to_string(tokens);
         record_self(ctx.GetPrompt(tokens).text, tag.c_str());
     }
@@ -164,6 +171,51 @@ int RunFidelityCheck(BenchContext& ctx) {
         std::printf("[WARN] INT8 flipped positive/negative separation (margin=%.6f).\n",
                     int8_margin);
     }
+
+    return EXIT_SUCCESS;
+}
+
+int RunOpProfile(BenchContext& ctx, const std::string& prefix) {
+    std::printf("\n=== ORT Per-Op Profiling (intra_op=1, %d iters) ===\n", kProfileIters);
+    for (const auto dtype : kProfileDtypes) {
+        for (const std::size_t tokens : kProfileTokenLengths) {
+            const std::string prof_prefix =
+                prefix + "_" + DtypeName(dtype) + "_" + std::to_string(tokens);
+
+            embed::EmbedderConfig cfg{
+                .tokenizer_path   = ctx.TokenizerPath(),
+                .model_path       = ctx.ModelPath(dtype),
+                .intra_op_threads = 1,
+                .max_tokens       = 512,
+                .l2_normalize     = true,
+                .enable_profiling = true,
+                .profile_prefix   = prof_prefix,
+            };
+            auto res = embed::Embedder::Create(cfg);
+            if (!res.Ok()) {
+                std::fprintf(stderr, "[ERROR] Embedder::Create(%s, %zu) failed: %s\n",
+                             DtypeName(dtype), tokens, res.GetStatus().message.c_str());
+                return EXIT_FAILURE;
+            }
+
+            const auto&        emb    = res.Value();
+            const auto&        prompt = ctx.GetPrompt(tokens);
+            std::vector<float> out(emb.Dim());
+
+            for (int i = 0; i < kProfileWarmupIters; ++i) { MustEmbed(emb, prompt.text, out); }
+            for (int i = 0; i < kProfileIters; ++i) { MustEmbed(emb, prompt.text, out); }
+
+            const std::string file = emb.EndProfiling();
+            std::printf("[PROFILE] %-4s %3zu tokens -> %s\n", DtypeName(dtype), tokens,
+                        file.c_str());
+        }
+    }
+
+    std::printf(
+        "\n[TIP] Open in https://ui.perfetto.dev or summarize op shares with jq:\n"
+        "      jq -r 'map(select(.cat==\"Node\")) | group_by(.args.op_name) | "
+        "map({op:.[0].args.op_name, us:(map(.dur)|add)}) | sort_by(-.us)[] | "
+        "\"\\(.op)\\t\\(.us) us\"' <profile.json>\n");
 
     return EXIT_SUCCESS;
 }
