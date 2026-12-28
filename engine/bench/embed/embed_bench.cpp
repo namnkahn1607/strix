@@ -15,6 +15,7 @@
 
 #include "base/assert.h"
 #include "bench_fixture.h"
+#include "diagnostics.h"
 
 namespace {
 
@@ -204,7 +205,9 @@ int main(int argc, char** argv) {
                  "representative!\n");
 #endif
 
-    std::filesystem::path model_dir = std::filesystem::path(STRIX_MODELS_DIR) / "mdbr-leaf-mt";
+    std::filesystem::path model_dir    = std::filesystem::path(STRIX_MODELS_DIR) / "mdbr-leaf-mt";
+    bool                  run_fidelity = false;
+    std::string           profile_prefix;
     std::vector<char*>    bench_argv;
     bench_argv.reserve(static_cast<std::size_t>(argc));
     bench_argv.push_back(argv[0]);
@@ -217,9 +220,31 @@ int main(int argc, char** argv) {
                 return EXIT_FAILURE;
             }
             model_dir = argv[++i];
+        } else if (arg == "--fidelity") {
+            run_fidelity = true;
+        } else if (arg == "--profile") {
+            if (i + 1 >= argc) {
+                std::fprintf(stderr, "[ERROR] --profile requires a prefix argument\n");
+                return EXIT_FAILURE;
+            }
+            profile_prefix = argv[++i];
         } else {
+            if (arg == "-h" || arg == "--help") {
+                std::printf(
+                    "Custom flags:\n"
+                    "  --model-dir <path>   Override model directory (default: "
+                    "<models>/mdbr-leaf-mt)\n"
+                    "  --fidelity           Run FP32 vs INT8 cosine drift & ranking check\n"
+                    "  --profile <prefix>   Run ORT per-op profiling pass (32/128/512, FP32/INT8)\n"
+                    "\n");
+            }
             bench_argv.push_back(argv[i]);
         }
+    }
+
+    if (run_fidelity && !profile_prefix.empty()) {
+        std::fprintf(stderr, "[ERROR] --fidelity and --profile are mutually exclusive\n");
+        return 2;
     }
 
     PrintCpuBanner();
@@ -231,6 +256,9 @@ int main(int argc, char** argv) {
         std::printf("[INFO] Prompt ready: tokens=%zu chars=%zu\n", sample.tokens.input_ids.size(),
                     sample.text.size());
     }
+
+    if (run_fidelity) return strix::bench::RunFidelityCheck(*g_ctx);
+    if (!profile_prefix.empty()) return strix::bench::RunOpProfile(*g_ctx, profile_prefix);
 
     RegisterBenchmarks();
 
