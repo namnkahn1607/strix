@@ -17,6 +17,7 @@
                 "CMAKE_TOOLCHAIN_FILE": "${sourceDir}/external/vcpkg/scripts/buildsystems/vcpkg.cmake",
                 "VCPKG_OVERLAY_TRIPLETS": "${sourceDir}/cmake/vcpkg-triplets",
                 "VCPKG_HOST_TRIPLET": "x64-linux-host",
+                "VCPKG_TARGET_TRIPLET": "x64-linux-clang-release",
                 "VCPKG_INSTALL_OPTIONS": "--clean-after-build"
             }
         },
@@ -27,8 +28,8 @@
             "binaryDir": "${sourceDir}/build/debug",
             "cacheVariables": {
                 "CMAKE_BUILD_TYPE": "Debug",
-                "VCPKG_TARGET_TRIPLET": "x64-linux-clang",
-                "VCPKG_INSTALLED_DIR": "${sourceDir}/build/vcpkg_installed-dbg"
+                "VCPKG_INSTALLED_DIR": "${sourceDir}/build/vcpkg_installed-dbg",
+                "STRIX_BUILD_BENCHMARKS": "OFF"
             }
         },
         {
@@ -38,8 +39,8 @@
             "binaryDir": "${sourceDir}/build/release",
             "cacheVariables": {
                 "CMAKE_BUILD_TYPE": "Release",
-                "VCPKG_TARGET_TRIPLET": "x64-linux-clang-release",
-                "VCPKG_INSTALLED_DIR": "${sourceDir}/build/vcpkg_installed-rel"
+                "VCPKG_INSTALLED_DIR": "${sourceDir}/build/vcpkg_installed-rel",
+                "STRIX_BUILD_BENCHMARKS": "ON"
             }
         }
     ],
