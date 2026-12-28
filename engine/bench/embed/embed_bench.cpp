@@ -1,10 +1,15 @@
 #include <benchmark/benchmark.h>
 
+#include <algorithm>
 #include <array>
+#include <chrono>
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
 #include <memory>
+#include <mutex>
+#include <string>
 #include <string_view>
 #include <vector>
 
@@ -12,9 +17,58 @@
 
 namespace {
 
-inline constexpr std::array<std::size_t, 3> kTokenLengths = {32, 128, 512};
+inline constexpr std::array<std::size_t, 3>              kTokenLengths   = {32, 128, 512};
+inline constexpr std::array<int, 2>                      kIntraOpThreads = {1, 2};
+inline constexpr std::array<strix::bench::ModelDtype, 2> kDtypes         = {
+    strix::bench::ModelDtype::kFp32,
+    strix::bench::ModelDtype::kInt8,
+};
+inline constexpr std::size_t kInitialSampleReserve = 1024;
 
 std::unique_ptr<strix::bench::BenchContext> g_ctx;
+
+double Percentile(const std::vector<double>& sorted, double p) noexcept {
+    if (sorted.empty()) return 0.0;
+    if (sorted.size() == 1) return sorted.front();
+    const double idx  = p * static_cast<double>(sorted.size() - 1);
+    const auto   lo   = static_cast<std::size_t>(std::floor(idx));
+    const auto   hi   = std::min(lo + 1, sorted.size() - 1);
+    const double frac = idx - static_cast<double>(lo);
+    return sorted[lo] + frac * (sorted[hi] - sorted[lo]);
+}
+
+// Aggregates per-thread latency vectors after each benchmark run (zero locking in hot loop).
+struct LatencyAccumulator {
+    std::mutex          mu;
+    int                 finished = 0;
+    std::vector<double> all_samples;
+
+    void RecordAndPublish(benchmark::State& state, const std::vector<double>& local_samples) {
+        std::lock_guard<std::mutex> lock{mu};
+        all_samples.insert(all_samples.end(), local_samples.begin(), local_samples.end());
+        ++finished;
+
+        if (finished != state.threads()) return;
+
+        if (!all_samples.empty()) {
+            std::sort(all_samples.begin(), all_samples.end());
+            state.counters["p50_ms"] = Percentile(all_samples, 0.50);
+            state.counters["p95_ms"] = Percentile(all_samples, 0.95);
+            state.counters["p99_ms"] = Percentile(all_samples, 0.99);
+            state.counters["max_ms"] = all_samples.back();
+            state.counters["qps"]    = benchmark::Counter(static_cast<double>(all_samples.size()),
+                                                          benchmark::Counter::kIsRate);
+        }
+
+        all_samples.clear();
+        finished = 0;
+    }
+};
+
+double ElapsedMs(std::chrono::steady_clock::time_point start,
+                 std::chrono::steady_clock::time_point end) noexcept {
+    return std::chrono::duration<double, std::milli>(end - start).count();
+}
 
 void PrintCpuBanner() {
     const auto simd = strix::bench::DetectCpuSimd();
