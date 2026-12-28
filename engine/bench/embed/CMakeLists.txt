@@ -1,6 +1,7 @@
 add_module_bench(embed
     SOURCES
         bench_fixture.cpp
+        diagnostics.cpp
         embed_bench.cpp
     DEPS
         engine_embed
