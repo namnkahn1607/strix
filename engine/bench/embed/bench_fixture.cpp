@@ -172,20 +172,20 @@ const PromptSample& BenchContext::GetPromptLocked(std::size_t target_tokens) {
 }
 
 const embed::Tokenizer& BenchContext::GetTokenizer() {
-    std::lock_guard<std::mutex> lock(mu_);
+    std::lock_guard<std::mutex> lock{mu_};
     return GetTokenizerLocked();
 }
 
 const PromptSample& BenchContext::GetPrompt(std::size_t target_tokens) {
-    std::lock_guard<std::mutex> lock(mu_);
+    std::lock_guard<std::mutex> lock{mu_};
     return GetPromptLocked(target_tokens);
 }
 
 const embed::Embedder& BenchContext::GetEmbedder(ModelDtype dtype, int intra_op_threads) {
-    std::lock_guard<std::mutex> lock(mu_);
+    std::lock_guard<std::mutex> lock{mu_};
     const auto                  key = std::make_pair(dtype, intra_op_threads);
     auto                        it  = embedders_.find(key);
-    if (it != embedders_.end()) { return *it->second; }
+    if (it != embedders_.end()) return *it->second;
 
     embed::EmbedderConfig cfg{
         .tokenizer_path   = TokenizerPath(),
