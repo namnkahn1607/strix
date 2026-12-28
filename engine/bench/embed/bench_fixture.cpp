@@ -36,10 +36,8 @@ inline constexpr std::array<std::string_view, 4> kFillerTokens = {"the", "and", 
 
 const char* DtypeName(ModelDtype dtype) noexcept {
     switch (dtype) {
-        case ModelDtype::kFp32:
-            return "fp32";
-        case ModelDtype::kInt8:
-            return "int8";
+        case ModelDtype::kFp32: return "fp32";
+        case ModelDtype::kInt8: return "int8";
     }
     return "unknown";
 }
@@ -144,10 +142,8 @@ std::filesystem::path BenchContext::TokenizerPath() const { return model_dir_ / 
 
 std::filesystem::path BenchContext::ModelPath(ModelDtype dtype) const {
     switch (dtype) {
-        case ModelDtype::kFp32:
-            return model_dir_ / "model_mrl.onnx";
-        case ModelDtype::kInt8:
-            return model_dir_ / "model_int8_mrl.onnx";
+        case ModelDtype::kFp32: return model_dir_ / "model_mrl.onnx";
+        case ModelDtype::kInt8: return model_dir_ / "model_int8_mrl.onnx";
     }
     ASSERT(false, "invalid ModelDtype");
 }
