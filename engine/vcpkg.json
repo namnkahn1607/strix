@@ -1,6 +1,12 @@
 {
     "name": "strix-engine",
     "version-string": "1.0",
-    "dependencies": ["benchmark", "grpc", "gtest", "nlohmann-json"],
+    "dependencies": ["grpc", "gtest", "nlohmann-json"],
+    "features": {
+        "benchmarks": {
+            "description": "Build Google Benchmark targets",
+            "dependencies": ["benchmark"]
+        }
+    },
     "builtin-baseline": "9eec002df1cd109f8f104cd966a763daf9751489"
 }

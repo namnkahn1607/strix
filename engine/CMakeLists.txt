@@ -1,4 +1,10 @@
 cmake_minimum_required(VERSION 3.28)
+
+option(STRIX_BUILD_BENCHMARKS "Build benchmarks" ON)
+if(STRIX_BUILD_BENCHMARKS)
+    list(APPEND VCPKG_MANIFEST_FEATURES "benchmarks")
+endif()
+
 project(strix_engine VERSION 1.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 20)
@@ -7,7 +13,6 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 option(STRIX_WARNINGS_AS_ERRORS "Treat warnings as errors" OFF)
 option(STRIX_BUILD_TESTS "Build tests" ON)
-option(STRIX_BUILD_BENCHMARKS "Build benchmarks" ON)
 set(STRIX_MARCH "native" CACHE STRING "Target CPU architecture passed to -march=")
 
 add_library(engine_options INTERFACE)
