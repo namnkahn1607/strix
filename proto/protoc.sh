@@ -1,7 +1,6 @@
 #!/usr/bin/env bash
 # Vendor a protoc executable with port version based on builtin-baseline hash
 # at engine/vcpkg.json.
-# The version tag is written to .protoc-version post installation.
 set -euo pipefail
 
 log() { echo "[INFO] $*" >&2; }
@@ -86,15 +85,6 @@ else
     [[ "$INSTALLED_VERSION" == "$TARGET_VERSION" ]] \
         || die "What?: installed '$INSTALLED_VERSION', expected '$TARGET_VERSION'."
     log "Installed protoc $INSTALLED_VERSION at $PROTOC_BIN"
-fi
-
-VERSION_FILE="$VENDOR_DIR/.protoc-version"
-EXISTING_PIN="$(cat "$VERSION_FILE" 2>/dev/null || true)"
-if [[ "$EXISTING_PIN" != "$TARGET_VERSION" ]]; then
-    echo "$TARGET_VERSION" > "$VERSION_FILE"
-    log "Updated $VERSION_FILE -> $TARGET_VERSION (was: '${EXISTING_PIN:-none}')"
-else
-    log "$VERSION_FILE already up to date ($TARGET_VERSION)"
 fi
 
 log "protoc ready at $PROTOC_BIN"
