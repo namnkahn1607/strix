@@ -13,6 +13,7 @@
 #include <string_view>
 #include <vector>
 
+#include "base/assert.h"
 #include "bench_fixture.h"
 
 namespace {
@@ -70,6 +71,115 @@ double ElapsedMs(std::chrono::steady_clock::time_point start,
     return std::chrono::duration<double, std::milli>(end - start).count();
 }
 
+void RegisterBenchmarks() {
+    using Clock = std::chrono::steady_clock;
+
+    // 1. Tokenization-only breakdown (isolates tokenizer from encoder compute).
+    for (const std::size_t tokens : kTokenLengths) {
+        const std::string name = "Bench_Tokenize/" + std::to_string(tokens);
+        auto              acc  = std::make_shared<LatencyAccumulator>();
+        benchmark::RegisterBenchmark(name,
+                                     [tokens, acc](benchmark::State& state) {
+                                         const auto& tok    = g_ctx->GetTokenizer();
+                                         const auto& prompt = g_ctx->GetPrompt(tokens);
+
+                                         std::vector<double> samples;
+                                         samples.reserve(kInitialSampleReserve);
+
+                                         for (auto _ : state) {
+                                             const auto t0  = Clock::now();
+                                             auto       res = tok.Encode(prompt.text);
+                                             const auto t1  = Clock::now();
+                                             ASSERT(res.Ok(), "Encode failed: %s",
+                                                    res.GetStatus().message.c_str());
+                                             auto* ptr = res.Value().input_ids.data();
+                                             benchmark::DoNotOptimize(ptr);
+                                             samples.push_back(ElapsedMs(t0, t1));
+                                         }
+
+                                         acc->RecordAndPublish(state, samples);
+                                     })
+            ->Unit(benchmark::kMillisecond)
+            ->UseRealTime();
+    }
+
+    // 2. Encoder-only breakdown (pre-tokenized inputs -> model + L2-norm).
+    for (const auto dtype : kDtypes) {
+        for (const std::size_t tokens : kTokenLengths) {
+            for (const int intra : kIntraOpThreads) {
+                const std::string name = std::string("Bench_EmbedTokens/") +
+                                         strix::bench::DtypeName(dtype) + "/" +
+                                         std::to_string(tokens) + "/intra_" + std::to_string(intra);
+                auto              acc  = std::make_shared<LatencyAccumulator>();
+                benchmark::RegisterBenchmark(
+                    name,
+                    [dtype, tokens, intra, acc](benchmark::State& state) {
+                        const auto&        emb    = g_ctx->GetEmbedder(dtype, intra);
+                        const auto&        prompt = g_ctx->GetPrompt(tokens);
+                        std::vector<float> out(emb.Dim());
+
+                        std::vector<double> samples;
+                        samples.reserve(kInitialSampleReserve);
+
+                        for (auto _ : state) {
+                            const auto t0 = Clock::now();
+                            const auto st = emb.EmbedTokens(prompt.tokens.input_ids,
+                                                            prompt.tokens.attention_mask,
+                                                            prompt.tokens.token_type_ids, out);
+                            const auto t1 = Clock::now();
+                            ASSERT(st.Ok(), "EmbedTokens failed: %s", st.message.c_str());
+                            benchmark::DoNotOptimize(out.data());
+                            samples.push_back(ElapsedMs(t0, t1));
+                        }
+
+                        acc->RecordAndPublish(state, samples);
+                    })
+                    ->Unit(benchmark::kMillisecond)
+                    ->UseRealTime();
+            }
+        }
+    }
+
+    // 3. End-to-end production path across concurrency 1..4 (2 cores / 4 vCPUs).
+    for (const auto dtype : kDtypes) {
+        for (const std::size_t tokens : kTokenLengths) {
+            for (const int intra : kIntraOpThreads) {
+                const std::string name = std::string("Bench_Embed/") +
+                                         strix::bench::DtypeName(dtype) + "/" +
+                                         std::to_string(tokens) + "/intra_" + std::to_string(intra);
+                auto              acc  = std::make_shared<LatencyAccumulator>();
+                benchmark::RegisterBenchmark(name,
+                                             [dtype, tokens, intra, acc](benchmark::State& state) {
+                                                 const auto& emb = g_ctx->GetEmbedder(dtype, intra);
+                                                 const auto& prompt = g_ctx->GetPrompt(tokens);
+                                                 std::vector<float> out(emb.Dim());
+
+                                                 std::vector<double> samples;
+                                                 samples.reserve(kInitialSampleReserve);
+
+                                                 for (auto _ : state) {
+                                                     const auto t0 = Clock::now();
+                                                     const auto st = emb.Embed(prompt.text, out);
+                                                     const auto t1 = Clock::now();
+                                                     ASSERT(st.Ok(), "Embed failed: %s",
+                                                            st.message.c_str());
+                                                     benchmark::DoNotOptimize(out.data());
+                                                     samples.push_back(ElapsedMs(t0, t1));
+                                                 }
+
+                                                 acc->RecordAndPublish(state, samples);
+                                             })
+                    ->Threads(1)
+                    ->Threads(2)
+                    ->Threads(3)
+                    ->Threads(4)
+                    ->Unit(benchmark::kMillisecond)
+                    ->UseRealTime();
+            }
+        }
+    }
+}
+
 void PrintCpuBanner() {
     const auto simd = strix::bench::DetectCpuSimd();
     std::printf("[INFO] CPU SIMD: avx2=%d avx512f=%d avx_vnni=%d avx512_vnni=%d\n", simd.has_avx2,
@@ -121,6 +231,8 @@ int main(int argc, char** argv) {
         std::printf("[INFO] Prompt ready: tokens=%zu chars=%zu\n", sample.tokens.input_ids.size(),
                     sample.text.size());
     }
+
+    RegisterBenchmarks();
 
     int bench_argc = static_cast<int>(bench_argv.size());
     benchmark::Initialize(&bench_argc, bench_argv.data());
