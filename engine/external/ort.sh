@@ -10,6 +10,11 @@ cd "$PROJECT_ROOT"
 
 ORT_SRC_DIR="$REPO_ROOT/engine/external/onnxruntime"
 
+EXTRA_BUILD_ARGS=()
+if [[ "${EUID:-$(id -u)}" -eq 0 ]]; then
+    EXTRA_BUILD_ARGS+=(--allow_running_as_root)
+fi
+
 (
     cd "$ORT_SRC_DIR"
     ./build.sh \
@@ -22,6 +27,7 @@ ORT_SRC_DIR="$REPO_ROOT/engine/external/onnxruntime"
         --skip_submodule_sync \
         --compile_no_warning_as_error \
         --use_extensions \
+        "${EXTRA_BUILD_ARGS[@]}" \
         --cmake_extra_defines \
             CMAKE_CXX_FLAGS="-Wno-error -O3" \
             CMAKE_C_FLAGS="-Wno-error -O3" \
