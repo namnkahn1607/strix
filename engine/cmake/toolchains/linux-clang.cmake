@@ -8,6 +8,10 @@ if(NOT DEFINED CMAKE_CXX_COMPILER)
     set(CMAKE_CXX_COMPILER clang++)
 endif()
 
+string(APPEND CMAKE_EXE_LINKER_FLAGS_INIT " -fuse-ld=lld ")
+string(APPEND CMAKE_SHARED_LINKER_FLAGS_INIT " -fuse-ld=lld ")
+string(APPEND CMAKE_MODULE_LINKER_FLAGS_INIT " -fuse-ld=lld ")
+
 if(DEFINED Z_VCPKG_ROOT_DIR)
     include("${Z_VCPKG_ROOT_DIR}/scripts/toolchains/linux.cmake")
 elseif(DEFINED _VCPKG_ROOT_DIR)
