@@ -37,14 +37,6 @@ mkdir -p "$ORT_HARVEST_DIR/lib" "$ORT_HARVEST_DIR/include"
 cp -a "$ORT_SRC_DIR"/build/Linux/Release/libonnxruntime.so* "$ORT_HARVEST_DIR/lib/"
 cp -a "$ORT_SRC_DIR"/include/onnxruntime/core/session/. "$ORT_HARVEST_DIR/include/"
 
-if [[ -n "${ORT_COMMIT:-}" ]]; then
-    ORT_ACTUAL_COMMIT="$ORT_COMMIT"
-else
-    ORT_ACTUAL_COMMIT="$(git -C "$ORT_SRC_DIR" rev-parse HEAD)"
-fi
-ORT_BUILT_MARKER="$ORT_HARVEST_DIR/.ort-commit"
-echo "$ORT_ACTUAL_COMMIT" > "$ORT_BUILT_MARKER"
-
 if git -C "$ORT_SRC_DIR" rev-parse --is-inside-work-tree >/dev/null 2>&1; then
     git -C "$ORT_SRC_DIR" clean -fdx
 else
