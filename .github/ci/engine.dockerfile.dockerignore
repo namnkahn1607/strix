@@ -1,0 +1,8 @@
+*
+!engine/external/ort.sh
+!engine/vcpkg.json
+!engine/cmake/toolchains
+!engine/cmake/toolchains/**
+!engine/cmake/vcpkg-triplets
+!engine/cmake/vcpkg-triplets/**
+!proto/protoc.sh
