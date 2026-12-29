@@ -1,5 +1,6 @@
 .cache
 .venv
+__pycache__
 build
 bin
 compile_commands.json
