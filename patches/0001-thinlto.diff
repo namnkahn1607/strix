@@ -1,0 +1,30 @@
+diff --git a/engine/cmake/toolchains/linux-clang.cmake b/engine/cmake/toolchains/linux-clang.cmake
+index 55459da..d014a4f 100644
+--- a/engine/cmake/toolchains/linux-clang.cmake
++++ b/engine/cmake/toolchains/linux-clang.cmake
+@@ -8,6 +8,25 @@ if(NOT DEFINED CMAKE_CXX_COMPILER)
+     set(CMAKE_CXX_COMPILER clang++)
+ endif()
+ 
++find_program(_llvm_ar NAMES llvm-ar)
++if(_llvm_ar)
++    set(CMAKE_AR "${_llvm_ar}" CACHE FILEPATH "Archiver")
++    set(CMAKE_C_COMPILER_AR "${_llvm_ar}" CACHE FILEPATH "C compiler archiver")
++    set(CMAKE_CXX_COMPILER_AR "${_llvm_ar}" CACHE FILEPATH "CXX compiler archiver")
++endif()
++
++find_program(_llvm_ranlib NAMES llvm-ranlib)
++if(_llvm_ranlib)
++    set(CMAKE_RANLIB "${_llvm_ranlib}" CACHE FILEPATH "Ranlib")
++    set(CMAKE_C_COMPILER_RANLIB "${_llvm_ranlib}" CACHE FILEPATH "C compiler ranlib")
++    set(CMAKE_CXX_COMPILER_RANLIB "${_llvm_ranlib}" CACHE FILEPATH "CXX compiler ranlib")
++endif()
++
++find_program(_llvm_nm NAMES llvm-nm)
++if(_llvm_nm)
++    set(CMAKE_NM "${_llvm_nm}" CACHE FILEPATH "NM")
++endif()
++
+ string(APPEND CMAKE_EXE_LINKER_FLAGS_INIT " -fuse-ld=lld ")
+ string(APPEND CMAKE_SHARED_LINKER_FLAGS_INIT " -fuse-ld=lld ")
+ string(APPEND CMAKE_MODULE_LINKER_FLAGS_INIT " -fuse-ld=lld ")
