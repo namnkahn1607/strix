@@ -7,7 +7,7 @@ log() { echo "[INFO] $*" >&2; }
 die() { echo "[ERROR] $*" >&2; exit 1; }
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-REPO_ROOT="$(git -C "$SCRIPT_DIR" rev-parse --show-toplevel)"  # strix/
+REPO_ROOT="${STRIX_REPO_ROOT:-$(git -C "$SCRIPT_DIR" rev-parse --show-toplevel)}"  # strix/
 cd "$REPO_ROOT"
 
 command -v curl >/dev/null 2>&1 || die "curl missing"
@@ -27,7 +27,7 @@ fetch_protobuf_version() {
     local raw_version=""
     if [[ -f "$local_baseline" ]]; then
         local local_head
-        local_head="$(git -C "$local_vcpkg" rev-parse HEAD 2>/dev/null || true)"
+        local_head="${VCPKG_COMMIT:-$(git -C "$local_vcpkg" rev-parse HEAD 2>/dev/null || true)}"
         if [[ "$local_head" == "$hash" ]]; then
             log "Reading baseline.json from local vcpkg checkout ($hash)"
             raw_version="$(python3 -c '
