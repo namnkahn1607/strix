@@ -90,7 +90,7 @@ func (c *Client) Check(ctx context.Context, prompt string) (CheckResult, error) 
 }
 
 func (c *Client) Set(ctx context.Context, nodeID uint32, payload []byte) (bool, error) {
-	rpcCtx, cancel := context.WithTimeout(ctx, c.checkTimeout)
+	rpcCtx, cancel := context.WithTimeout(ctx, c.setTimeout)
 	defer cancel()
 
 	resp, err := c.stub.Set(rpcCtx, &pb.SetRequest{
