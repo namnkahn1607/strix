@@ -1,2 +1,2 @@
-*.dockerfile linguist-language=Dockerfile
-Dockerfile.* linguist-language=Dockerfile
+*.dockerfile linguist-language=Dockerfile linguist-vendored=false
+Dockerfile.* linguist-language=Dockerfile linguist-vendored=false
