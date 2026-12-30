@@ -12,11 +12,15 @@ import (
 	"google.golang.org/grpc/credentials/insecure"
 )
 
-const DefaultCheckTimeout = 50 * time.Millisecond
+const (
+	DefaultCheckTimeout = 50 * time.Millisecond
+	DefaultSetTimeout   = 50 * time.Millisecond
+)
 
 type ClientConfig struct {
 	SocketPath   string
 	CheckTimeout time.Duration
+	SetTimeout   time.Duration
 }
 
 type CheckResult struct {
@@ -29,6 +33,7 @@ type Client struct {
 	conn         *grpc.ClientConn
 	stub         pb.CacheServiceClient
 	checkTimeout time.Duration
+	setTimeout   time.Duration
 }
 
 func NewClient(cfg ClientConfig) (*Client, error) {
@@ -40,6 +45,10 @@ func NewClient(cfg ClientConfig) (*Client, error) {
 	checkTimeout := cfg.CheckTimeout
 	if checkTimeout <= 0 {
 		checkTimeout = DefaultCheckTimeout
+	}
+	setTimeout := cfg.SetTimeout
+	if setTimeout <= 0 {
+		setTimeout = DefaultSetTimeout
 	}
 
 	// Use "unix:<path>" rather than "unix://<path>": gRPC-Go's unix resolver
@@ -61,6 +70,7 @@ func NewClient(cfg ClientConfig) (*Client, error) {
 		conn:         conn,
 		stub:         pb.NewCacheServiceClient(conn),
 		checkTimeout: checkTimeout,
+		setTimeout:   setTimeout,
 	}, nil
 }
 
@@ -77,6 +87,20 @@ func (c *Client) Check(ctx context.Context, prompt string) (CheckResult, error) 
 		NodeID:        resp.GetNodeId(),
 		CachedPayload: resp.GetCachedPayload(),
 	}, nil
+}
+
+func (c *Client) Set(ctx context.Context, nodeID uint32, payload []byte) (bool, error) {
+	rpcCtx, cancel := context.WithTimeout(ctx, c.checkTimeout)
+	defer cancel()
+
+	resp, err := c.stub.Set(rpcCtx, &pb.SetRequest{
+		NodeId:          nodeID,
+		UncachedPayload: payload,
+	})
+	if err != nil {
+		return false, err
+	}
+	return resp.GetSuccess(), nil
 }
 
 // Ready reports whether the gRPC connection reaches connectivity.Ready before
