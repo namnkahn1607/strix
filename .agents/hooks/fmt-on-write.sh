@@ -6,8 +6,6 @@ trap 'printf "{}\n"' EXIT
 log() { echo "$*" >&2; }
 die() { echo "$*" >&2; exit 0; }
 
-command -v gofmt >/dev/null 2>&1 || die "gofmt missing"
-command -v clang-format >/dev/null 2>&1 || die "clang-format missing"
 command -v jq >/dev/null 2>&1 || die "jq missing"
 command -v realpath >/dev/null 2>&1 || die "realpath missing"
 
@@ -22,8 +20,7 @@ raw=$(jq -r '.toolCall.args.Path // ""' <<<"$payload" 2>/dev/null)
 conv=$(jq -r '.conversationId // "unknown"' <<<"$payload" 2>/dev/null)
 conv=${conv//[^A-Za-z0-9-]/_}
 mapfile -t roots < <(jq -r '.workspacePaths[]?' <<<"$payload" 2>/dev/null)
-if [ "${#roots[@]}" -eq 0 ]; then
-    # fallback: git top level
+if [ "${#roots[@]}" -eq 0 ]; then   # fallback: git top level
     roots=("$(git -C "$(dirname "$raw")" rev-parse --show-toplevel 2>/dev/null || true)")
 fi
 
@@ -45,10 +42,10 @@ case "/${file#"$root"/}" in */.git/*|*/build/*|*/external/*|*/tools/*) exit 0 ;;
 before=$(cksum <"$file")
 case "$file" in
     *.go)
-        command -v gofmt >/dev/null || exit 0
+        command -v gofmt >/dev/null 2>&1 || exit 0
         gofmt -w "$file" >&2 ;;
     *.c|*.cc|*.cpp|*.cxx|*.h|*.hh|*.hpp|*.hxx)
-        command -v clang-format >/dev/null || exit 0
+        command -v clang-format >/dev/null 2>&1 || exit 0
         # No fallback to LLVM style: without .clang-format, do nothing.
         clang-format -i --style=file --fallback-style=none "$file" >&2 ;;
     *) exit 0 ;;
