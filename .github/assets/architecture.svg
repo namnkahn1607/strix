@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="139 0 1214 542" width="1214" height="542" font-family="'JetBrains Mono','DejaVu Sans Mono',Menlo,Consolas,monospace" role="img" aria-labelledby="t d" xmlns:c2pa="http://c2pa.org/manifest">
+<title id="t">Strix - architecture</title><desc id="d">Strix contains a gateway and an engine. The client talks to the gateway, which talks to the engine and to the upstream LLM.</desc>
+<defs><marker id="ah-2f6fe0" viewBox="0 0 12 12" refX="4" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0L12,6L0,12z" fill="#2f6fe0"/></marker><marker id="ah-3a9a50" viewBox="0 0 12 12" refX="4" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto"><path d="M0,0L12,6L0,12z" fill="#3a9a50"/></marker></defs>
+<rect x="139" width="1214" height="542" fill="#ffffff"/>
+<path d="M498,40 H482 a6,6 0 0 0 -6,6 V362.0 M476,426.0 V496 a6,6 0 0 0 6,6 H1016 a6,6 0 0 0 6,-6 V426.0 M1022,362.0 V46 a6,6 0 0 0 -6,-6 H585" fill="none" stroke="#b8bfcc" stroke-width="2"/>
+<text x="509" y="48" font-size="22" font-weight="700" fill="#1f2328" text-anchor="start">strix</text>
+<rect x="181" y="329" width="200" height="130" rx="6" fill="#ffffff" stroke="#b8bfcc" stroke-width="2"/>
+<text x="207" y="387.45" font-size="20" font-weight="700" fill="#1f2328" text-anchor="start">client</text>
+<text x="207" y="415.15" font-size="16" font-weight="400" fill="#5b6573" text-anchor="start">downstream</text>
+<rect x="1111" y="329" width="200" height="130" rx="6" fill="#ffffff" stroke="#b8bfcc" stroke-width="2"/>
+<text x="1137" y="387.45" font-size="20" font-weight="700" fill="#1f2328" text-anchor="start">llm</text>
+<text x="1137" y="415.15" font-size="16" font-weight="400" fill="#5b6573" text-anchor="start">upstream</text>
+<text x="785" y="276" font-size="15" font-weight="400" fill="#5b6573" text-anchor="start" font-style="italic">grpc · protobuf</text>
+<line x1="1261" y1="394" x2="1275.49" y2="397.88" stroke="#e07a52" stroke-width="2.6" stroke-linecap="round"/>
+<line x1="1261" y1="394" x2="1271.61" y2="404.61" stroke="#e07a52" stroke-width="2.6" stroke-linecap="round"/>
+<line x1="1261" y1="394" x2="1264.88" y2="408.49" stroke="#e07a52" stroke-width="2.6" stroke-linecap="round"/>
+<line x1="1261" y1="394" x2="1257.12" y2="408.49" stroke="#e07a52" stroke-width="2.6" stroke-linecap="round"/>
+<line x1="1261" y1="394" x2="1250.39" y2="404.61" stroke="#e07a52" stroke-width="2.6" stroke-linecap="round"/>
+<line x1="1261" y1="394" x2="1246.51" y2="397.88" stroke="#e07a52" stroke-width="2.6" stroke-linecap="round"/>
+<line x1="1261" y1="394" x2="1246.51" y2="390.12" stroke="#e07a52" stroke-width="2.6" stroke-linecap="round"/>
+<line x1="1261" y1="394" x2="1250.39" y2="383.39" stroke="#e07a52" stroke-width="2.6" stroke-linecap="round"/>
+<line x1="1261" y1="394" x2="1257.12" y2="379.51" stroke="#e07a52" stroke-width="2.6" stroke-linecap="round"/>
+<line x1="1261" y1="394" x2="1264.88" y2="379.51" stroke="#e07a52" stroke-width="2.6" stroke-linecap="round"/>
+<line x1="1261" y1="394" x2="1271.61" y2="383.39" stroke="#e07a52" stroke-width="2.6" stroke-linecap="round"/>
+<line x1="1261" y1="394" x2="1275.49" y2="390.12" stroke="#e07a52" stroke-width="2.6" stroke-linecap="round"/>
+<rect x="611" y="100" width="280" height="96" rx="6" fill="#ffffff" stroke="#b8bfcc" stroke-width="2"/>
+<circle cx="707" cy="135" r="9.5" fill="#d0453a" fill-opacity="0.2"/>
+<circle cx="707" cy="135" r="5" fill="#d0453a"/>
+<text x="723" y="141.45" font-size="20" font-weight="700" fill="#d0453a" text-anchor="start">engine</text>
+<text x="751" y="169.15" font-size="16" font-weight="400" fill="#5b6573" text-anchor="middle">semantic vector cache</text>
+<rect x="571" y="346" width="360" height="96" rx="6" fill="#ffffff" stroke="#b8bfcc" stroke-width="2"/>
+<circle cx="702" cy="381" r="9.5" fill="#2f6fe0" fill-opacity="0.2"/>
+<circle cx="702" cy="381" r="5" fill="#2f6fe0"/>
+<text x="718" y="387.45" font-size="20" font-weight="700" fill="#2f6fe0" text-anchor="start">gateway</text>
+<text x="751" y="415.15" font-size="16" font-weight="400" fill="#5b6573" text-anchor="middle">network handler</text>
+<path d="M399,378 L545,378" fill="none" stroke="#2f6fe0" stroke-width="2" stroke-linejoin="round" marker-end="url(#ah-2f6fe0)"/>
+<path d="M553,410 L407,410" fill="none" stroke="#3a9a50" stroke-width="2" stroke-linejoin="round" marker-end="url(#ah-3a9a50)"/>
+<path d="M949,378 L1085,378" fill="none" stroke="#2f6fe0" stroke-width="2" stroke-linejoin="round" marker-end="url(#ah-2f6fe0)"/>
+<path d="M1093,410 L957,410" fill="none" stroke="#3a9a50" stroke-width="2" stroke-linejoin="round" marker-end="url(#ah-3a9a50)"/>
+<path d="M735,328 L735,222" fill="none" stroke="#2f6fe0" stroke-width="2" stroke-linejoin="round" marker-end="url(#ah-2f6fe0)"/>
+<path d="M767,214 L767,320" fill="none" stroke="#3a9a50" stroke-width="2" stroke-linejoin="round" marker-end="url(#ah-3a9a50)"/>
+</svg>
