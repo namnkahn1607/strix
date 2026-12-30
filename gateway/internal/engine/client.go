@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/connectivity"
 	"google.golang.org/grpc/credentials/insecure"
 )
 
@@ -76,6 +77,29 @@ func (c *Client) Check(ctx context.Context, prompt string) (CheckResult, error) 
 		NodeID:        resp.GetNodeId(),
 		CachedPayload: resp.GetCachedPayload(),
 	}, nil
+}
+
+// Ready reports whether the gRPC connection reaches connectivity.Ready before
+// ctx expires, without issuing a dummy RPC.
+func (c *Client) Ready(ctx context.Context) bool {
+	for {
+		state := c.conn.GetState()
+		switch state {
+		case connectivity.Ready:
+			return true
+		case connectivity.Idle:
+			c.conn.Connect()
+			if !c.conn.WaitForStateChange(ctx, state) {
+				return false
+			}
+		case connectivity.Connecting:
+			if !c.conn.WaitForStateChange(ctx, state) {
+				return false
+			}
+		default: // TransientFailure, Shutdown
+			return false
+		}
+	}
 }
 
 func (c *Client) Close() error {
