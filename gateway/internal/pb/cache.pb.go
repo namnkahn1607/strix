@@ -27,6 +27,7 @@ const (
 	CacheState_CACHE_STATE_UNSPECIFIED CacheState = 0
 	CacheState_CACHE_STATE_HIT         CacheState = 1
 	CacheState_CACHE_STATE_MISS        CacheState = 2
+	CacheState_CACHE_STATE_SATURATED   CacheState = 3
 )
 
 // Enum value maps for CacheState.
@@ -35,11 +36,13 @@ var (
 		0: "CACHE_STATE_UNSPECIFIED",
 		1: "CACHE_STATE_HIT",
 		2: "CACHE_STATE_MISS",
+		3: "CACHE_STATE_SATURATED",
 	}
 	CacheState_value = map[string]int32{
 		"CACHE_STATE_UNSPECIFIED": 0,
 		"CACHE_STATE_HIT":         1,
 		"CACHE_STATE_MISS":        2,
+		"CACHE_STATE_SATURATED":   3,
 	}
 )
 
@@ -287,12 +290,13 @@ const file_strix_ipc_cache_proto_rawDesc = "" +
 	"\anode_id\x18\x01 \x01(\rR\x06nodeId\x12)\n" +
 	"\x10uncached_payload\x18\x02 \x01(\fR\x0funcachedPayload\"'\n" +
 	"\vSetResponse\x12\x18\n" +
-	"\asuccess\x18\x01 \x01(\bR\asuccess*T\n" +
+	"\asuccess\x18\x01 \x01(\bR\asuccess*o\n" +
 	"\n" +
 	"CacheState\x12\x1b\n" +
 	"\x17CACHE_STATE_UNSPECIFIED\x10\x00\x12\x13\n" +
 	"\x0fCACHE_STATE_HIT\x10\x01\x12\x14\n" +
-	"\x10CACHE_STATE_MISS\x10\x022\x80\x01\n" +
+	"\x10CACHE_STATE_MISS\x10\x02\x12\x19\n" +
+	"\x15CACHE_STATE_SATURATED\x10\x032\x80\x01\n" +
 	"\fCacheService\x12:\n" +
 	"\x05Check\x12\x17.strix.ipc.CheckRequest\x1a\x18.strix.ipc.CheckResponse\x124\n" +
 	"\x03Set\x12\x15.strix.ipc.SetRequest\x1a\x16.strix.ipc.SetResponseB\x16Z\x14strix/internal/pb;pbb\x06proto3"

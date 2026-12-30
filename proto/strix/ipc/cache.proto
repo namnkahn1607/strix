@@ -8,6 +8,7 @@ enum CacheState {
   CACHE_STATE_UNSPECIFIED = 0;
   CACHE_STATE_HIT = 1;
   CACHE_STATE_MISS = 2;
+  CACHE_STATE_SATURATED = 3;
 }
 
 message CheckRequest {
