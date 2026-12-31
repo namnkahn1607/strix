@@ -1,6 +1,7 @@
 package proxy
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -126,7 +127,7 @@ func (h *Handler) HandleChatCompletions(w http.ResponseWriter, r *http.Request) 
 	prompt := extractPrompt(reqBody)
 	resp, err := h.checker.Check(r.Context(), prompt)
 	if err != nil {
-		// TODO: Forward to upstream
+		h.forwardToUpstream(w, r, reqBody, 0)
 		return
 	}
 
@@ -135,7 +136,87 @@ func (h *Handler) HandleChatCompletions(w http.ResponseWriter, r *http.Request) 
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusOK)
 		_, _ = w.Write(resp.CachedPayload)
+	case pb.CacheState_CACHE_STATE_MISS:
+		h.forwardToUpstream(w, r, reqBody, resp.NodeID)
 	default:
-		// TODO: Forward to upstream
+		h.forwardToUpstream(w, r, reqBody, 0)
+	}
+}
+
+type boundedBuffer struct {
+	limit    int
+	buf      []byte
+	overflow bool
+}
+
+func (b *boundedBuffer) Write(p []byte) (int, error) {
+	if b.overflow {
+		return len(p), nil
+	}
+	if len(b.buf)+len(p) >= b.limit {
+		b.overflow = true
+		b.buf = nil
+	} else {
+		b.buf = append(b.buf, p...)
+	}
+	return len(p), nil
+}
+
+func (h *Handler) forwardToUpstream(w http.ResponseWriter, r *http.Request, reqBody []byte, nodeID uint32) {
+	targetURL := *h.upstreamURL
+	targetURL.Path = singleJoiningSlash(h.upstreamURL.Path, r.URL.Path)
+	targetURL.RawQuery = r.URL.RawQuery
+
+	outReq, err := http.NewRequestWithContext(r.Context(), r.Method, targetURL.String(), bytes.NewReader(reqBody))
+	if err != nil {
+		http.Error(w, "bad gateway", http.StatusBadGateway)
+		return
+	}
+	outReq.ContentLength = int64(len(reqBody))
+
+	resp, err := h.httpClient.Do(outReq)
+	if err != nil {
+		if r.Context().Err() != nil {
+			return
+		}
+		var netErr net.Error
+		if errors.Is(err, context.DeadlineExceeded) || (errors.As(err, &netErr) && netErr.Timeout()) {
+			http.Error(w, "upstream gateway timeout", http.StatusGatewayTimeout)
+			return
+		}
+		http.Error(w, "bad gateway", http.StatusBadGateway)
+		return
+	}
+	defer func() { _ = resp.Body.Close() }()
+
+	w.WriteHeader(resp.StatusCode)
+
+	if resp.StatusCode >= http.StatusOK && resp.StatusCode < http.StatusMultipleChoices {
+		capBuf := &boundedBuffer{limit: h.maxCacheBytes}
+		if _, copyErr := io.Copy(w, io.TeeReader(resp.Body, capBuf)); copyErr != nil {
+			return
+		}
+		if capBuf.overflow {
+			return
+		}
+		if len(capBuf.buf) > 0 {
+			h.writer.Enqueue(nodeID, capBuf.buf)
+		}
+		return
+	}
+
+	_, _ = io.Copy(w, resp.Body)
+}
+
+func singleJoiningSlash(a, b string) string {
+	aslash := strings.HasPrefix(a, "/")
+	bslash := strings.HasPrefix(b, "/")
+	switch {
+	case aslash && bslash:
+		return a + b[1:]
+	case !aslash && !bslash:
+		return a + "/" + b
+	default:
+		return a + b
 	}
 }
