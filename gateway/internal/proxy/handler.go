@@ -9,6 +9,7 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
+	"net/textproto"
 	"net/url"
 	"strings"
 	"strix/internal/engine"
@@ -240,6 +241,7 @@ func (h *Handler) forwardToUpstream(
 		return
 	}
 	outReq.ContentLength = int64(len(reqBody))
+	copyHeadersWithoutHopByHop(outReq.Header, r.Header, true)
 
 	resp, err := h.httpClient.Do(outReq)
 	if err != nil {
@@ -258,6 +260,7 @@ func (h *Handler) forwardToUpstream(
 	}
 	defer func() { _ = resp.Body.Close() }()
 
+	copyHeadersWithoutHopByHop(w.Header(), resp.Header, false)
 	w.Header().Set(HeaderStrixCache, cacheHeader)
 	w.WriteHeader(resp.StatusCode)
 
@@ -294,6 +297,45 @@ func (h *Handler) Stats() HandlerStats {
 		Bypasses:        h.bypasses.Load(),
 		UpstreamErrors:  h.upstreamErrors.Load(),
 		TooLargeToCache: h.tooLargeToCache.Load(),
+	}
+}
+
+// RFC 9110 hop-by-hop headers.
+var hopByHopHeaders = map[string]struct{}{
+	"Connection":          {},
+	"Keep-Alive":          {},
+	"Proxy-Authenticate":  {},
+	"Proxy-Authorization": {},
+	"Te":                  {},
+	"Trailer":             {},
+	"Transfer-Encoding":   {},
+	"Upgrade":             {},
+}
+
+func copyHeadersWithoutHopByHop(dst, src http.Header, isRequest bool) {
+	connTokens := make(map[string]struct{})
+	for _, v := range src.Values("Connection") {
+		for token := range strings.SplitSeq(v, ",") {
+			if t := strings.TrimSpace(token); t != "" {
+				connTokens[textproto.CanonicalMIMEHeaderKey(t)] = struct{}{}
+			}
+		}
+	}
+
+	for k, vals := range src {
+		ck := textproto.CanonicalMIMEHeaderKey(k)
+		if _, skip := hopByHopHeaders[ck]; skip {
+			continue
+		}
+		if _, skip := connTokens[ck]; skip {
+			continue
+		}
+		if isRequest && (ck == "Host" || ck == "Content-Length" || ck == "Accept-Encoding") {
+			continue
+		}
+		for _, v := range vals {
+			dst.Add(k, v)
+		}
 	}
 }
 
