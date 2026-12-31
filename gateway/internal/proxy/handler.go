@@ -2,12 +2,15 @@ package proxy
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
+	"io"
 	"net"
 	"net/http"
 	"net/url"
 	"strings"
 	"strix/internal/engine"
+	"strix/internal/pb"
 	"time"
 )
 
@@ -86,4 +89,53 @@ func NewHandler(checker CacheChecker, writer CacheWriter, cfg HandlerConfig) (*H
 			},
 		},
 	}, nil
+}
+
+type chatMessage struct {
+	Role    string `json:"role"`
+	Content string `json:"content"`
+}
+
+type chatRequest struct {
+	Messages []chatMessage `json:"messages"`
+}
+
+func extractPrompt(body []byte) string {
+	var req chatRequest
+	if err := json.Unmarshal(body, &req); err != nil {
+		return ""
+	}
+	if len(req.Messages) != 1 || req.Messages[0].Role != "user" || req.Messages[0].Content == "" {
+		return ""
+	}
+	return req.Messages[0].Content
+}
+
+func (h *Handler) HandleChatCompletions(w http.ResponseWriter, r *http.Request) {
+	r.Body = http.MaxBytesReader(w, r.Body, h.maxRequestBytes)
+	reqBody, err := io.ReadAll(r.Body)
+	if err != nil {
+		if _, ok := errors.AsType[*http.MaxBytesError](err); ok {
+			http.Error(w, "request body too large", http.StatusRequestEntityTooLarge)
+			return
+		}
+		http.Error(w, "failed to read request body", http.StatusBadRequest)
+		return
+	}
+
+	prompt := extractPrompt(reqBody)
+	resp, err := h.checker.Check(r.Context(), prompt)
+	if err != nil {
+		// TODO: Forward to upstream
+		return
+	}
+
+	switch resp.State {
+	case pb.CacheState_CACHE_STATE_HIT:
+		w.Header().Set("Content-Type", "application/json")
+		w.WriteHeader(http.StatusOK)
+		_, _ = w.Write(resp.CachedPayload)
+	default:
+		// TODO: Forward to upstream
+	}
 }
