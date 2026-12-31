@@ -36,6 +36,7 @@ type HandlerConfig struct {
 	MaxRequestBytes int64 // request body cap; default 1 MiB
 	UpstreamURL     string
 	UpstreamTimeout time.Duration // http.Transport ResponseHeaderTimeout; default 30s
+	HTTPClient      *http.Client  // optional override; builds pooled Transport if nil
 	Logger          *slog.Logger  // default slog.Default()
 }
 
@@ -97,13 +98,9 @@ func NewHandler(checker CacheChecker, writer CacheWriter, cfg HandlerConfig) (*H
 		logger = slog.Default()
 	}
 
-	return &Handler{
-		checker:         checker,
-		writer:          writer,
-		upstreamURL:     u,
-		maxCacheBytes:   maxCacheBytes,
-		maxRequestBytes: maxRequestBytes,
-		httpClient: &http.Client{
+	httpClient := cfg.HTTPClient
+	if httpClient == nil {
+		httpClient = &http.Client{
 			Transport: &http.Transport{
 				Proxy:                 http.ProxyFromEnvironment,
 				DialContext:           (&net.Dialer{Timeout: 5 * time.Second, KeepAlive: 30 * time.Second}).DialContext,
@@ -112,8 +109,17 @@ func NewHandler(checker CacheChecker, writer CacheWriter, cfg HandlerConfig) (*H
 				IdleConnTimeout:       90 * time.Second,
 				ResponseHeaderTimeout: upstreamTimeout,
 			},
-		},
-		logger: logger,
+		}
+	}
+
+	return &Handler{
+		checker:         checker,
+		writer:          writer,
+		upstreamURL:     u,
+		maxCacheBytes:   maxCacheBytes,
+		maxRequestBytes: maxRequestBytes,
+		httpClient:      httpClient,
+		logger:          logger,
 	}, nil
 }
 
