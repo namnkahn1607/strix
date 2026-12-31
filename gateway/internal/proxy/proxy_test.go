@@ -579,3 +579,14 @@ func TestServerHealthReadinessAndMethod(t *testing.T) {
 		t.Fatalf("GET /v1/chat/completions status = %d, want 405", rec.Code)
 	}
 }
+
+func TestServerPanicRecovery(t *testing.T) {
+	panicHandler := recoverMiddleware(discardLogger(), http.HandlerFunc(func(http.ResponseWriter, *http.Request) {
+		panic("boom")
+	}))
+	rec := httptest.NewRecorder()
+	panicHandler.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/v1/chat/completions", nil))
+	if rec.Code != http.StatusInternalServerError {
+		t.Fatalf("status = %d, want 500", rec.Code)
+	}
+}
