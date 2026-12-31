@@ -6,12 +6,14 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"log/slog"
 	"net"
 	"net/http"
 	"net/url"
 	"strings"
 	"strix/internal/engine"
 	"strix/internal/pb"
+	"sync/atomic"
 	"time"
 )
 
@@ -34,6 +36,16 @@ type HandlerConfig struct {
 	MaxRequestBytes int64 // request body cap; default 1 MiB
 	UpstreamURL     string
 	UpstreamTimeout time.Duration // http.Transport ResponseHeaderTimeout; default 30s
+	Logger          *slog.Logger  // default slog.Default()
+}
+
+type HandlerStats struct {
+	Hits            uint64
+	Misses          uint64
+	Saturated       uint64
+	Bypasses        uint64
+	UpstreamErrors  uint64
+	TooLargeToCache uint64
 }
 
 type Handler struct {
@@ -43,6 +55,14 @@ type Handler struct {
 	maxRequestBytes int64
 	upstreamURL     *url.URL
 	httpClient      *http.Client
+	logger          *slog.Logger
+
+	hits            atomic.Uint64
+	misses          atomic.Uint64
+	saturated       atomic.Uint64
+	bypasses        atomic.Uint64
+	upstreamErrors  atomic.Uint64
+	tooLargeToCache atomic.Uint64
 }
 
 func NewHandler(checker CacheChecker, writer CacheWriter, cfg HandlerConfig) (*Handler, error) {
@@ -72,6 +92,10 @@ func NewHandler(checker CacheChecker, writer CacheWriter, cfg HandlerConfig) (*H
 	if upstreamTimeout <= 0 {
 		upstreamTimeout = DefaultUpstreamTimeout
 	}
+	logger := cfg.Logger
+	if logger == nil {
+		logger = slog.Default()
+	}
 
 	return &Handler{
 		checker:         checker,
@@ -89,6 +113,7 @@ func NewHandler(checker CacheChecker, writer CacheWriter, cfg HandlerConfig) (*H
 				ResponseHeaderTimeout: upstreamTimeout,
 			},
 		},
+		logger: logger,
 	}, nil
 }
 
@@ -127,18 +152,27 @@ func (h *Handler) HandleChatCompletions(w http.ResponseWriter, r *http.Request) 
 	prompt := extractPrompt(reqBody)
 	resp, err := h.checker.Check(r.Context(), prompt)
 	if err != nil {
+		h.bypasses.Add(1)
+		h.logger.Warn("engine check failed, bypassing cache", slog.Any("err", err))
 		h.forwardToUpstream(w, r, reqBody, 0)
 		return
 	}
 
 	switch resp.State {
 	case pb.CacheState_CACHE_STATE_HIT:
+		h.hits.Add(1)
 		w.Header().Set("Content-Type", "application/json")
 		w.WriteHeader(http.StatusOK)
 		_, _ = w.Write(resp.CachedPayload)
 	case pb.CacheState_CACHE_STATE_MISS:
+		h.misses.Add(1)
 		h.forwardToUpstream(w, r, reqBody, resp.NodeID)
+	case pb.CacheState_CACHE_STATE_SATURATED:
+		h.saturated.Add(1)
+		h.forwardToUpstream(w, r, reqBody, 0)
 	default:
+		h.bypasses.Add(1)
+		h.logger.Warn("engine returned unexpected cache state, bypassing", slog.String("state", resp.State.String()))
 		h.forwardToUpstream(w, r, reqBody, 0)
 	}
 }
@@ -169,6 +203,8 @@ func (h *Handler) forwardToUpstream(w http.ResponseWriter, r *http.Request, reqB
 
 	outReq, err := http.NewRequestWithContext(r.Context(), r.Method, targetURL.String(), bytes.NewReader(reqBody))
 	if err != nil {
+		h.upstreamErrors.Add(1)
+		h.logger.Error("failed building upstream request", slog.Any("err", err))
 		http.Error(w, "bad gateway", http.StatusBadGateway)
 		return
 	}
@@ -179,6 +215,8 @@ func (h *Handler) forwardToUpstream(w http.ResponseWriter, r *http.Request, reqB
 		if r.Context().Err() != nil {
 			return
 		}
+		h.upstreamErrors.Add(1)
+		h.logger.Warn("upstream request failed", slog.Any("err", err))
 		var netErr net.Error
 		if errors.Is(err, context.DeadlineExceeded) || (errors.As(err, &netErr) && netErr.Timeout()) {
 			http.Error(w, "upstream gateway timeout", http.StatusGatewayTimeout)
@@ -194,9 +232,11 @@ func (h *Handler) forwardToUpstream(w http.ResponseWriter, r *http.Request, reqB
 	if resp.StatusCode >= http.StatusOK && resp.StatusCode < http.StatusMultipleChoices {
 		capBuf := &boundedBuffer{limit: h.maxCacheBytes}
 		if _, copyErr := io.Copy(w, io.TeeReader(resp.Body, capBuf)); copyErr != nil {
+			h.logger.Warn("failed streaming upstream response", slog.Any("err", copyErr))
 			return
 		}
 		if capBuf.overflow {
+			h.tooLargeToCache.Add(1)
 			return
 		}
 		if len(capBuf.buf) > 0 {
@@ -205,7 +245,20 @@ func (h *Handler) forwardToUpstream(w http.ResponseWriter, r *http.Request, reqB
 		return
 	}
 
-	_, _ = io.Copy(w, resp.Body)
+	if _, copyErr := io.Copy(w, resp.Body); copyErr != nil {
+		h.logger.Warn("failed streaming upstream response", slog.Any("err", copyErr))
+	}
+}
+
+func (h *Handler) Stats() HandlerStats {
+	return HandlerStats{
+		Hits:            h.hits.Load(),
+		Misses:          h.misses.Load(),
+		Saturated:       h.saturated.Load(),
+		Bypasses:        h.bypasses.Load(),
+		UpstreamErrors:  h.upstreamErrors.Load(),
+		TooLargeToCache: h.tooLargeToCache.Load(),
+	}
 }
 
 func singleJoiningSlash(a, b string) string {
