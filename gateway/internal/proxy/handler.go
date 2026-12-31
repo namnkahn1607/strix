@@ -18,6 +18,11 @@ import (
 )
 
 const (
+	HeaderStrixCache  = "X-Strix-Cache"
+	CacheStatusHit    = "hit"
+	CacheStatusMiss   = "miss"
+	CacheStatusBypass = "bypass"
+
 	DefaultMaxCacheBytes   = 16 * 1024 // strict upper bound
 	DefaultMaxRequestBytes = 1 << 20   // 1 MiB
 	DefaultUpstreamTimeout = 30 * time.Second
@@ -108,6 +113,9 @@ func NewHandler(checker CacheChecker, writer CacheWriter, cfg HandlerConfig) (*H
 				MaxIdleConnsPerHost:   256,
 				IdleConnTimeout:       90 * time.Second,
 				ResponseHeaderTimeout: upstreamTimeout,
+				// Keep upstream JSON uncompressed on loopback/LAN and avoid caching
+				// Content-Encoding mismatches.
+				DisableCompression: true,
 			},
 		}
 	}
@@ -132,15 +140,15 @@ type chatRequest struct {
 	Messages []chatMessage `json:"messages"`
 }
 
-func extractPrompt(body []byte) string {
+func extractPrompt(body []byte) (string, bool) {
 	var req chatRequest
 	if err := json.Unmarshal(body, &req); err != nil {
-		return ""
+		return "", false
 	}
 	if len(req.Messages) != 1 || req.Messages[0].Role != "user" || req.Messages[0].Content == "" {
-		return ""
+		return "", false
 	}
-	return req.Messages[0].Content
+	return req.Messages[0].Content, true
 }
 
 func (h *Handler) HandleChatCompletions(w http.ResponseWriter, r *http.Request) {
@@ -155,12 +163,18 @@ func (h *Handler) HandleChatCompletions(w http.ResponseWriter, r *http.Request) 
 		return
 	}
 
-	prompt := extractPrompt(reqBody)
+	prompt, cachable := extractPrompt(reqBody)
+	if !cachable {
+		h.bypasses.Add(1)
+		h.forwardToUpstream(w, r, reqBody, CacheStatusBypass, false, 0)
+		return
+	}
+
 	resp, err := h.checker.Check(r.Context(), prompt)
 	if err != nil {
 		h.bypasses.Add(1)
 		h.logger.Warn("engine check failed, bypassing cache", slog.Any("err", err))
-		h.forwardToUpstream(w, r, reqBody, 0)
+		h.forwardToUpstream(w, r, reqBody, CacheStatusBypass, false, 0)
 		return
 	}
 
@@ -168,21 +182,25 @@ func (h *Handler) HandleChatCompletions(w http.ResponseWriter, r *http.Request) 
 	case pb.CacheState_CACHE_STATE_HIT:
 		h.hits.Add(1)
 		w.Header().Set("Content-Type", "application/json")
+		w.Header().Set(HeaderStrixCache, CacheStatusHit)
 		w.WriteHeader(http.StatusOK)
 		_, _ = w.Write(resp.CachedPayload)
 	case pb.CacheState_CACHE_STATE_MISS:
 		h.misses.Add(1)
-		h.forwardToUpstream(w, r, reqBody, resp.NodeID)
+		h.forwardToUpstream(w, r, reqBody, CacheStatusMiss, true, resp.NodeID)
 	case pb.CacheState_CACHE_STATE_SATURATED:
 		h.saturated.Add(1)
-		h.forwardToUpstream(w, r, reqBody, 0)
+		h.forwardToUpstream(w, r, reqBody, CacheStatusBypass, false, 0)
 	default:
 		h.bypasses.Add(1)
 		h.logger.Warn("engine returned unexpected cache state, bypassing", slog.String("state", resp.State.String()))
-		h.forwardToUpstream(w, r, reqBody, 0)
+		h.forwardToUpstream(w, r, reqBody, CacheStatusBypass, false, 0)
 	}
 }
 
+// boundedBuffer captures written bytes up to limit-1 (strictly < limit).
+// Once the limit is reached, it drops its slice immediately so large upstream
+// response do not stay buffered in memory.
 type boundedBuffer struct {
 	limit    int
 	buf      []byte
@@ -202,7 +220,14 @@ func (b *boundedBuffer) Write(p []byte) (int, error) {
 	return len(p), nil
 }
 
-func (h *Handler) forwardToUpstream(w http.ResponseWriter, r *http.Request, reqBody []byte, nodeID uint32) {
+func (h *Handler) forwardToUpstream(
+	w http.ResponseWriter,
+	r *http.Request,
+	reqBody []byte,
+	cacheHeader string,
+	shouldCache bool,
+	nodeID uint32,
+) {
 	targetURL := *h.upstreamURL
 	targetURL.Path = singleJoiningSlash(h.upstreamURL.Path, r.URL.Path)
 	targetURL.RawQuery = r.URL.RawQuery
@@ -233,9 +258,14 @@ func (h *Handler) forwardToUpstream(w http.ResponseWriter, r *http.Request, reqB
 	}
 	defer func() { _ = resp.Body.Close() }()
 
+	w.Header().Set(HeaderStrixCache, cacheHeader)
 	w.WriteHeader(resp.StatusCode)
 
-	if resp.StatusCode >= http.StatusOK && resp.StatusCode < http.StatusMultipleChoices {
+	capture := shouldCache &&
+		resp.StatusCode >= http.StatusOK &&
+		resp.StatusCode < http.StatusMultipleChoices &&
+		resp.Header.Get("Content-Encoding") == ""
+	if capture {
 		capBuf := &boundedBuffer{limit: h.maxCacheBytes}
 		if _, copyErr := io.Copy(w, io.TeeReader(resp.Body, capBuf)); copyErr != nil {
 			h.logger.Warn("failed streaming upstream response", slog.Any("err", copyErr))
