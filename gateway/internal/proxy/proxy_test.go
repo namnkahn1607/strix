@@ -426,7 +426,7 @@ func TestChatCompletionsNonCacheableRequestsBypass(t *testing.T) {
 				return engine.CheckResult{}, nil
 			}}
 			writer := &fakeWriter{}
-			
+
 			h, err := NewHandler(checker, writer, HandlerConfig{UpstreamURL: upstream.URL, Logger: discardLogger()})
 			if err != nil {
 				t.Fatalf("NewHandler: %v", err)
@@ -529,5 +529,53 @@ func TestChatCompletionsCompressedUpstreamNotCached(t *testing.T) {
 	}
 	if len(writer.snapshot()) != 0 {
 		t.Fatal("expected Content-Encoding response NOT to be cached")
+	}
+}
+
+func TestServerHealthReadinessAndMethod(t *testing.T) {
+	checker := fakeChecker{
+		fn: func(context.Context, string) (engine.CheckResult, error) { return engine.CheckResult{}, nil },
+	}
+	writer := &fakeWriter{}
+	ch, err := NewHandler(checker, writer, HandlerConfig{
+		UpstreamURL: "http://127.0.0.1:8081",
+		Logger:      discardLogger(),
+	})
+	if err != nil {
+		t.Fatalf("NewHandler: %v", err)
+	}
+
+	srv := NewHTTPHandler(ch, fakeReady{ready: true}, ServerConfig{Logger: discardLogger()})
+
+	rec := httptest.NewRecorder()
+	srv.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/healthz", nil))
+	if rec.Code != http.StatusOK {
+		t.Fatalf("/healthz status = %d, want 200", rec.Code)
+	}
+
+	rec = httptest.NewRecorder()
+	srv.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/readyz", nil))
+	if rec.Code != http.StatusOK {
+		t.Fatalf("/readyz (ready=true) status = %d, want 200", rec.Code)
+	}
+
+	notReadySrv := NewHTTPHandler(ch, fakeReady{ready: false}, ServerConfig{Logger: discardLogger()})
+	rec = httptest.NewRecorder()
+	notReadySrv.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/readyz", nil))
+	if rec.Code != http.StatusServiceUnavailable {
+		t.Fatalf("/readyz (ready=false) status = %d, want 503", rec.Code)
+	}
+
+	nilReadySrv := NewHTTPHandler(ch, nil, ServerConfig{Logger: discardLogger()})
+	rec = httptest.NewRecorder()
+	nilReadySrv.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/readyz", nil))
+	if rec.Code != http.StatusServiceUnavailable {
+		t.Fatalf("/readyz (nil) status = %d, want 503", rec.Code)
+	}
+
+	rec = httptest.NewRecorder()
+	srv.ServeHTTP(rec, httptest.NewRequest(http.MethodGet, "/v1/chat/completions", nil))
+	if rec.Code != http.StatusMethodNotAllowed {
+		t.Fatalf("GET /v1/chat/completions status = %d, want 405", rec.Code)
 	}
 }
