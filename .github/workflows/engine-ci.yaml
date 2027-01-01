@@ -142,6 +142,7 @@ jobs:
                       github_token=${{ secrets.GITHUB_TOKEN }}
                   cache-from: type=registry,ref=${{ steps.meta.outputs.cache_repo }}:buildcache
                   cache-to: type=registry,ref=${{ steps.meta.outputs.cache_repo }}:buildcache,mode=max,image-manifest=true,oci-mediatypes=true
+                  provenance: false
 
     test:
         name: Build & Test (${{ matrix.preset }})
