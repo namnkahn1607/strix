@@ -84,7 +84,7 @@ func parseConfig(args []string, stderr io.Writer) (gatewayConfig, error) {
 	return cfg, nil
 }
 
-func run(ctx context.Context, args []string, stderr io.Writer) error {
+func run(ctx context.Context, args []string, stderr io.Writer, onListen func(addr string)) error {
 	cfg, err := parseConfig(args, stderr)
 	if err != nil {
 		return err
@@ -159,6 +159,18 @@ func run(ctx context.Context, args []string, stderr io.Writer) error {
 		serveErrCh <- nil
 	}()
 
+	addr := lis.Addr().String()
+	logger.Info("strix gateway listening",
+		slog.String("addr", addr),
+		slog.String("upstream", cfg.upstreamURL),
+		slog.String("socket", cfg.socketPath),
+		slog.Int("set_workers", cfg.setWorkers),
+		slog.Int("set_queue", cfg.setQueue),
+		slog.Int("max_cache_bytes", cfg.maxCacheBytes))
+	if onListen != nil {
+		onListen(addr)
+	}
+
 	var serveErr error
 	select {
 	case <-ctx.Done():
@@ -199,7 +211,7 @@ func main() {
 	sigCtx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 
-	if err := run(sigCtx, os.Args[1:], os.Stderr); err != nil {
+	if err := run(sigCtx, os.Args[1:], os.Stderr, nil); err != nil {
 		if errors.Is(err, flag.ErrHelp) {
 			os.Exit(0)
 		}
