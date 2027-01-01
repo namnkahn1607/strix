@@ -72,13 +72,14 @@ jobs:
                   } | sha256sum | cut -c1-12)"
 
                   REPO_LOWER="${GITHUB_REPOSITORY,,}"
-                  IMAGE_REPO="ghcr.io/${REPO_LOWER}/engine-ci"
+                  IMAGE_REPO="ghcr.io/${REPO_LOWER}/ci-engine"
+                  CACHE_REPO="ghcr.io/${REPO_LOWER}/ci-engine-cache"
                   IMAGE_REF="${IMAGE_REPO}:${DEPS_HASH}"
 
                   {
                     echo "ort_commit=${ORT_COMMIT}"
                     echo "vcpkg_commit=${VCPKG_COMMIT}"
-                    echo "image_repo=${IMAGE_REPO}"
+                    echo "cache_repo=${CACHE_REPO}"
                     echo "image=${IMAGE_REF}"
                   } >> "$GITHUB_OUTPUT"
 
@@ -139,8 +140,8 @@ jobs:
                       VCPKG_COMMIT=${{ steps.meta.outputs.vcpkg_commit }}
                   secrets: |
                       github_token=${{ secrets.GITHUB_TOKEN }}
-                  cache-from: type=registry,ref=${{ steps.meta.outputs.image_repo }}:buildcache
-                  cache-to: type=registry,ref=${{ steps.meta.outputs.image_repo }}:buildcache,mode=max,image-manifest=true,oci-mediatypes=true
+                  cache-from: type=registry,ref=${{ steps.meta.outputs.cache_repo }}:buildcache
+                  cache-to: type=registry,ref=${{ steps.meta.outputs.cache_repo }}:buildcache,mode=max,image-manifest=true,oci-mediatypes=true
 
     test:
         name: Build & Test (${{ matrix.preset }})
