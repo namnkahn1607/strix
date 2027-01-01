@@ -5,6 +5,7 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"io"
 	"log/slog"
 	"net"
 	"net/http"
@@ -48,9 +49,9 @@ func parseLogLevel(raw string) (slog.Level, error) {
 	}
 }
 
-func parseConfig(args []string) (gatewayConfig, error) {
+func parseConfig(args []string, stderr io.Writer) (gatewayConfig, error) {
 	fs := flag.NewFlagSet("strix-gateway", flag.ContinueOnError)
-	fs.SetOutput(os.Stderr)
+	fs.SetOutput(stderr)
 
 	var (
 		cfg      gatewayConfig
@@ -82,8 +83,8 @@ func parseConfig(args []string) (gatewayConfig, error) {
 	return cfg, nil
 }
 
-func run(ctx context.Context, args []string) error {
-	cfg, err := parseConfig(args)
+func run(ctx context.Context, args []string, stderr io.Writer) error {
+	cfg, err := parseConfig(args, stderr)
 	if err != nil {
 		return err
 	}
@@ -197,7 +198,10 @@ func main() {
 	sigCtx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 
-	if err := run(sigCtx, os.Args[1:]); err != nil {
+	if err := run(sigCtx, os.Args[1:], os.Stderr); err != nil {
+		if errors.Is(err, flag.ErrHelp) {
+			os.Exit(0)
+		}
 		fmt.Fprintf(os.Stderr, "strix-gateway: %v\n", err)
 		os.Exit(1)
 	}
