@@ -3,12 +3,14 @@ package main
 import (
 	"context"
 	"errors"
+	"flag"
 	"fmt"
 	"log/slog"
 	"net"
 	"net/http"
 	"os"
 	"os/signal"
+	"strings"
 	"strix/internal/engine"
 	"strix/internal/proxy"
 	"syscall"
@@ -31,7 +33,61 @@ type gatewayConfig struct {
 	logLevel         slog.Level
 }
 
-func run(ctx context.Context, cfg gatewayConfig) error {
+func parseLogLevel(raw string) (slog.Level, error) {
+	switch strings.ToLower(strings.TrimSpace(raw)) {
+	case "debug":
+		return slog.LevelDebug, nil
+	case "info":
+		return slog.LevelInfo, nil
+	case "warn":
+		return slog.LevelWarn, nil
+	case "error":
+		return slog.LevelError, nil
+	default:
+		return 0, fmt.Errorf("invalid -log-level %q (expected debug/info/warn/error)", raw)
+	}
+}
+
+func parseConfig(args []string) (gatewayConfig, error) {
+	fs := flag.NewFlagSet("strix-gateway", flag.ContinueOnError)
+	fs.SetOutput(os.Stderr)
+
+	var (
+		cfg      gatewayConfig
+		levelStr string
+	)
+	fs.StringVar(&cfg.listenAddr, "listen", ":8080", "HTTP listen address")
+	fs.StringVar(&cfg.upstreamURL, "upstream", "http://127.0.0.1:8081", "Upstream LLM base URL")
+	fs.StringVar(&cfg.socketPath, "socket", "/tmp/strix.sock", "Engine Unix domain socket path")
+	fs.DurationVar(&cfg.checkTimeout, "check-timeout", engine.DefaultCheckTimeout, "Engine Check RPC timeout")
+	fs.DurationVar(&cfg.setTimeout, "set-timeout", engine.DefaultSetTimeout, "Engine Set RPC timeout")
+	fs.IntVar(&cfg.setWorkers, "set-workers", engine.DefaultWriterWorkers, "Async Set worker pool size")
+	fs.IntVar(&cfg.setQueue, "set-queue", engine.DefaultWriterQueueSize, "Async Set job queue capacity")
+	fs.IntVar(&cfg.maxCacheBytes, "max-cache-bytes", proxy.DefaultMaxCacheBytes, "Strict upper bound for cached response bytes (< value)")
+	fs.Int64Var(&cfg.maxReqBytes, "max-req-bytes", proxy.DefaultMaxRequestBytes, "Maximum incoming HTTP request body bytes")
+	fs.DurationVar(&cfg.upstreamTimeout, "upstream-timeout", proxy.DefaultUpstreamTimeout, "Upstream response header timeout")
+	fs.DurationVar(&cfg.readinessTimeout, "readiness-timeout", proxy.DefaultReadinessTimeout, "HTTP /readyz probe timeout")
+	fs.DurationVar(&cfg.shutdownTimeout, "shutdown-timeout", 5*time.Second, "Graceful shutdown timeout per phase")
+	fs.StringVar(&levelStr, "log-level", "info", "Log level (debug, info, warn, error)")
+
+	if err := fs.Parse(args); err != nil {
+		return gatewayConfig{}, err
+	}
+
+	level, err := parseLogLevel(levelStr)
+	if err != nil {
+		return gatewayConfig{}, err
+	}
+	cfg.logLevel = level
+	return cfg, nil
+}
+
+func run(ctx context.Context, args []string) error {
+	cfg, err := parseConfig(args)
+	if err != nil {
+		return err
+	}
+
 	logger := slog.New(slog.NewJSONHandler(os.Stderr, &slog.HandlerOptions{Level: cfg.logLevel}))
 
 	engineClient, err := engine.NewClient(engine.ClientConfig{
@@ -141,9 +197,7 @@ func main() {
 	sigCtx, stop := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
 	defer stop()
 
-	cfg := gatewayConfig{}
-
-	if err := run(sigCtx, cfg); err != nil {
+	if err := run(sigCtx, os.Args[1:]); err != nil {
 		fmt.Fprintf(os.Stderr, "strix-gateway: %v\n", err)
 		os.Exit(1)
 	}
