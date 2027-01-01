@@ -5,10 +5,11 @@ import (
 	"context"
 	"net"
 	"path/filepath"
-	"strix/internal/pb"
 	"sync"
 	"testing"
 	"time"
+
+	"strix/internal/pb"
 
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"

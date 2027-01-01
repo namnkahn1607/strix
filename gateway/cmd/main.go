@@ -12,10 +12,11 @@ import (
 	"os"
 	"os/signal"
 	"strings"
-	"strix/internal/engine"
-	"strix/internal/proxy"
 	"syscall"
 	"time"
+
+	"strix/internal/engine"
+	"strix/internal/proxy"
 )
 
 type gatewayConfig struct {

@@ -4,8 +4,9 @@ import (
 	"context"
 	"errors"
 	"strings"
-	"strix/internal/pb"
 	"time"
+
+	"strix/internal/pb"
 
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/connectivity"

@@ -3,10 +3,11 @@ package main
 import (
 	"io"
 	"log/slog"
-	"strix/internal/engine"
-	"strix/internal/proxy"
 	"testing"
 	"time"
+
+	"strix/internal/engine"
+	"strix/internal/proxy"
 )
 
 func TestParseConfigDefaultsAndFlags(t *testing.T) {

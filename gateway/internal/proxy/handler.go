@@ -12,10 +12,11 @@ import (
 	"net/textproto"
 	"net/url"
 	"strings"
-	"strix/internal/engine"
-	"strix/internal/pb"
 	"sync/atomic"
 	"time"
+
+	"strix/internal/engine"
+	"strix/internal/pb"
 )
 
 const (

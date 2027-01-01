@@ -9,11 +9,12 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"strings"
-	"strix/internal/engine"
-	"strix/internal/pb"
 	"sync"
 	"sync/atomic"
 	"testing"
+
+	"strix/internal/engine"
+	"strix/internal/pb"
 )
 
 type fakeChecker struct {
