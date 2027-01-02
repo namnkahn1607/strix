@@ -244,6 +244,7 @@ func (h *Handler) forwardToUpstream(
 	outReq.ContentLength = int64(len(reqBody))
 	copyHeadersWithoutHopByHop(outReq.Header, r.Header, true)
 
+	//nolint:gosec // G704: upstream scheme/host are fixed at startup; proxy intentionally forwards request path.
 	resp, err := h.httpClient.Do(outReq)
 	if err != nil {
 		if r.Context().Err() != nil {

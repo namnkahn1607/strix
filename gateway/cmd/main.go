@@ -136,7 +136,8 @@ func run(ctx context.Context, args []string, stderr io.Writer, onListen func(add
 		Logger:           logger,
 	})
 
-	lis, err := net.Listen("tcp", cfg.listenAddr)
+	var lc net.ListenConfig
+	lis, err := lc.Listen(ctx, "tcp", cfg.listenAddr)
 	if err != nil {
 		closeEngine()
 		return fmt.Errorf("listen %s: %w", cfg.listenAddr, err)

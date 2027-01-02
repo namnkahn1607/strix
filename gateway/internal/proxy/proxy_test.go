@@ -62,7 +62,7 @@ func (f fakeReady) Ready(context.Context) bool {
 }
 
 func discardLogger() *slog.Logger {
-	return slog.New(slog.NewTextHandler(io.Discard, nil))
+	return slog.New(slog.DiscardHandler)
 }
 
 const validChatReq = `{"model":"mock","messages":[{"role":"user","content":"hello world"}]}`
