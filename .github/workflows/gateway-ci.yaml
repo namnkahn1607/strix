@@ -1,0 +1,119 @@
+name: Gateway CI
+
+on:
+    push:
+        branches: [main]
+        paths:
+            - "gateway/**"
+            - "proto/**"
+            - "engine/vcpkg.json"
+            - ".github/workflows/gateway-ci.yaml"
+    pull_request:
+        paths:
+            - "gateway/**"
+            - "proto/**"
+            - "engine/vcpkg.json"
+            - ".github/workflows/gateway-ci.yaml"
+    workflow_dispatch:
+
+concurrency:
+    group: gateway-ci-${{ github.ref }}
+    cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+permissions: {}
+
+jobs:
+    lint:
+        name: Lint
+        runs-on: ubuntu-24.04
+        permissions:
+            contents: read
+        steps:
+            - name: Checkout repository
+              uses: actions/checkout@v7
+              with:
+                  submodules: false
+                  fetch-depth: 1
+
+            - name: Set up Go
+              uses: actions/setup-go@v7
+              with:
+                  go-version-file: gateway/go.mod
+                  cache-dependency-path: gateway/go.sum
+
+            - name: Run golangci-lint
+              uses: golangci/golangci-lint-action@v10
+              with:
+                  version: v2.16.0
+                  working-directory: gateway
+
+    test:
+        name: Build & Test
+        runs-on: ubuntu-24.04
+        permissions:
+            contents: read
+        steps:
+            - name: Checkout repository
+              uses: actions/checkout@v7
+              with:
+                  submodules: false
+                  fetch-depth: 1
+
+            - name: Set up Go
+              uses: actions/setup-go@v7
+              with:
+                  go-version-file: gateway/go.mod
+                  cache-dependency-path: gateway/go.sum
+
+            - name: Verify modules
+              working-directory: gateway
+              run: go mod verify
+
+            - name: Build
+              working-directory: gateway
+              run: go build ./...
+
+            - name: Test (race)
+              working-directory: gateway
+              run: go test -race -count=1 -v ./...
+
+    proto:
+        name: Proto Sync
+        runs-on: ubuntu-24.04
+        permissions:
+            contents: read
+        steps:
+            - name: Checkout repository
+              uses: actions/checkout@v7
+              with:
+                  submodules: false
+                  fetch-depth: 1
+
+            - name: Set up Go
+              uses: actions/setup-go@v7
+              with:
+                  go-version-file: gateway/go.mod
+                  cache-dependency-path: gateway/go.sum
+
+            - name: Cache vendored protoc
+              uses: actions/cache@v6
+              with:
+                  path: tools/protoc
+                  key: protoc-${{ hashFiles('engine/vcpkg.json', 'proto/protoc.sh') }}
+
+            - name: Regenerate Go protobuf stubs
+              working-directory: gateway
+              env:
+                  GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+              run: go generate ./...
+
+            - name: Verify generated stubs are up to date
+              shell: bash
+              run: |
+                  set -euo pipefail
+                  if [[ -n "$(git status --porcelain -- gateway/internal/pb)" ]]; then
+                    echo "::error::Checked-in Go protobuf stubs under gateway/internal/pb are out of date. Run 'cd gateway && go generate ./...' and commit the result."
+                    git status --short -- gateway/internal/pb
+                    git diff -- gateway/internal/pb
+                    exit 1
+                  fi
