@@ -1,0 +1,48 @@
+version: "2"
+
+linters:
+  default: standard
+  enable:
+    # HTTP / proxy resource & context safety
+    - bodyclose
+    - noctx
+    # Correctness & error discipline
+    - durationcheck
+    - errorlint
+    - nilerr
+    - gosec
+    # Performance, observability & hygiene
+    - perfsprint
+    - sloglint
+    - unconvert
+    - nolintlint
+  settings:
+    govet:
+      enable-all: true
+      disable:
+        - fieldalignment # avoid struct-packing churn on cold config/server structs
+        - shadow         # noisy on idiomatic `err` reassignment
+    sloglint:
+      attr-only: true
+      static-msg: true
+    nolintlint:
+      require-explanation: true
+      require-specific: true
+  exclusions:
+    generated: strict
+    rules:
+      - path: _test\.go$
+        linters:
+          - gosec
+          - noctx
+
+formatters:
+  enable:
+    - gofmt
+    - goimports
+  settings:
+    goimports:
+      local-prefixes:
+        - strix
+  exclusions:
+    generated: strict
